@@ -1,74 +1,154 @@
-# Research PPT
+<h1 align="center">Research PPT</h1>
 
-[简体中文](README.zh-CN.md) · [Release 1.2.0](https://github.com/shaoXiang0325/research-ppt/releases/tag/v1.2.0) · [U-Net example](engine/references/unet.md)
+<p align="center">
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="https://github.com/shaoXiang0325/research-ppt/releases/tag/v1.2.0">v1.2.0</a> ·
+  <a href="LICENSE">MIT</a>
+</p>
 
-Turn a paper, experiment report or Markdown outline into an editable PowerPoint deck with sources in the speaker notes. The host agent drafts the story. A local Node.js engine checks the outline and writes the files. You can also run the CLI without an agent or API key.
+**Research PPT turns papers, experiment results and outlines into editable PowerPoint files (.pptx).** It’s an open-source tool for journal clubs, lab meetings, thesis defenses and lectures. Put the main finding and its evidence on the slide, with the explanation and sources in the speaker notes.
 
-## Choose a download
+Starting with a PDF? **Claude Code, Codex or Antigravity** can read the paper and draft the talk. Already have an outline? Open **Studio**, the offline editor, in your browser to edit and export slides.
 
-| Package | Use it for |
-|---|---|
-| [Offline Skill](https://github.com/shaoXiang0325/research-ppt/releases/download/v1.2.0/Research-PPT-Offline-1.2.0.zip) | A portable skill with its basic engine included. Requires Node.js 18.18+ and npm. |
-| [Skill](https://github.com/shaoXiang0325/research-ppt/releases/download/v1.2.0/Research-PPT-Skill-1.2.0.zip) | A small adapter. Explicit first setup retrieves the pinned engine from this release. |
-| [Complete kit](https://github.com/shaoXiang0325/research-ppt/releases/download/v1.2.0/Research-PPT-1.2.0.zip) | A multi-client installer, prebuilt libraries, source, editable math support and offline Studio. Full installation needs npm access or a populated cache for the native Canvas module. |
-| [CLI archive](https://github.com/shaoXiang0325/research-ppt/releases/download/v1.2.0/research-ppt-local-1.2.0.tgz) | [Standalone command line](release/cli.md) or a local engine for the lightweight Skill. |
+[Download](https://github.com/shaoXiang0325/research-ppt/releases/download/v1.2.0/Research-PPT-1.2.0.zip) · [Try Studio](#try-studio) · [Use a PDF](#start-from-a-paper) · [CLI](#use-the-command-line)
 
-Compare downloaded files with the SHA256SUMS.txt asset. The Skill separately verifies the uncompressed tar against the digest in its own package-pin.json.
+## A three-minute paper talk
 
-## Make your first deck
+How would you explain [U-Net](https://arxiv.org/abs/1505.04597) to someone who has never read the paper? Start with two touching cells, explain one equation, compare the results and leave the group with a question.
 
-Extract the offline kit. Place the resulting `research-ppt` folder under your client's skills directory and open a terminal in that folder. If you prefer a Git checkout, start in `adapter/skills/research-ppt` and omit `--offline` on the first line.
+<p align="center">
+  <a href="docs/demo/unet.en-1.png"><img src="docs/demo/unet.en-1.png" width="49%" alt="Slide 1. How does U-Net separate touching cells?"></a>
+  <a href="docs/demo/unet.en-2.png"><img src="docs/demo/unet.en-2.png" width="49%" alt="Slide 2. The weighting equation explains why errors in narrow gaps cost more."></a>
+</p>
+<p align="center">
+  <a href="docs/demo/unet.en-3.png"><img src="docs/demo/unet.en-3.png" width="49%" alt="Slide 3. A column chart compares U-Net with the runner-up on two cell segmentation datasets."></a>
+  <a href="docs/demo/unet.en-4.png"><img src="docs/demo/unet.en-4.png" width="49%" alt="Slide 4. What experiment would isolate the effect of border weighting?"></a>
+</p>
+
+Click a slide to enlarge it. Research PPT 1.2.0 exported this deck to PPTX, and LibreOffice rendered the previews. You can edit the equation on slide 2 and the chart on slide 3 in PowerPoint. Try the [English example](docs/demo/unet.en.json) or the [Chinese example](docs/demo/unet.zh-CN.json) in Studio.
+
+## Who is it for?
+
+| Who | What you can do |
+| --- | --- |
+| **Graduate students** | For journal club, show a paper figure in full, then zoom in on the hard-to-read panels. Keep the figure number and page reference in your notes for questions. |
+| **Research teams** | For a weekly lab meeting, plot your measurements against a baseline. Reopen the project next week and update the numbers in the chart. |
+| **Thesis candidates** | Rehearse your defense with suggested timing for each slide. Keep contributions and limitations visible and move the detailed derivation into your notes. |
+| **Instructors** | Turn a Markdown lesson plan into slides with equations, illustrations and discussion questions. Revise them in PowerPoint later. |
+
+## Try Studio
+
+**All you need is a browser.** Studio works offline, without Node.js, an AI account or an API key. The controls in v1.2.0 are in Chinese. The labels below match the buttons on screen.
+
+1. Download and unzip [Research-PPT-1.2.0.zip](https://github.com/shaoXiang0325/research-ppt/releases/download/v1.2.0/Research-PPT-1.2.0.zip). Open `studio/Research-PPT-Studio.html` in your browser.
+2. Edit the built-in example, or get the four slides above. On the [English example page](docs/demo/unet.en.json), click **Download raw file** to save the JSON file outside the kit folder. In Studio, click **打开** (Open) and select it.
+3. Select slide 3. Try changing the title or chart data on the right. The speaker notes and sources appear below the slide.
+4. Click **导出 PPTX** (Export PPTX) to get your PowerPoint file. Click **保存项目** (Save project) to get a ZIP you can reopen in Studio.
+
+<details>
+<summary>See slide 3 in the Studio editor</summary>
+
+![Studio shows the slide in the center, an editable data grid on the right and speaker notes below.](docs/demo/studio.en.png)
+
+</details>
+
+For your own talk, choose **新建** (New) to start a paper review, experiment update or thesis defense. You can also open a [Markdown outline](engine/references/unet.md). If you only have a paper PDF, use the workflow below.
+
+## Start from a paper
+
+Research PPT includes a **Skill**, a set of instructions and tools that your AI assistant can use. The assistant reads the material and drafts the talk. Research PPT checks the draft, lays out the slides and writes the files on your computer. You can use it on its own or alongside [Claude Scholar](https://github.com/Galaxy-Dawn/claude-scholar).
+
+### 1. Install the Skill for your assistant
+
+You'll need [Node.js](https://nodejs.org/) 18.18 or later and npm. To extract paper figures and check references against a PDF, you'll also need Python and PyMuPDF. Run `python -m pip install PyMuPDF` in the Python environment your assistant uses.
+
+Unzip the **complete kit** linked above. Open a terminal in the folder containing `install.cjs` and run `node install.cjs --verify`. Choose one row below. The installer uses npm to fetch the equation renderer's native component unless it's already cached. For a basic installation without the equation renderer or Studio, add `--basic` to the install command.
+
+| Assistant | Run once in your terminal | Start your request in a new session with |
+| --- | --- | --- |
+| Claude Code, including Claude Scholar users | `node install.cjs claude --user` | `/ppt` |
+| Codex | `node install.cjs codex --user` | `$research-ppt` |
+| Antigravity | `node install.cjs antigravity --user` | `/research-ppt` |
+
+To install for all three assistants, run `node install.cjs all --user`. If you already have a managed installation, see [upgrades and rollback](#upgrades-and-rollback).
+
+### 2. Tell the assistant who will be listening
+
+Put `paper.pdf` in a project folder the assistant can read. This example uses Codex. For another assistant, replace the first word with the command from its row.
+
+```text
+$research-ppt Turn paper.pdf into a six-minute lab talk in English.
+Use at most six slides, including the title. The audience knows machine
+learning but hasn't read the paper. Start with the research question.
+Explain the method with one original figure, compare results in a table
+and state where the conclusions apply. Put a script and page references
+in the notes for each slide. Export talk.pptx and a Studio project, talk.zip.
+```
+
+### 3. Check the claims before you present
+
+Open `talk.pptx` in PowerPoint and check the figure labels, units and comparison groups. For example, [Table 2 in the U-Net paper](https://arxiv.org/pdf/1505.04597#page=7) supports the scores on slide 3. To tell how much border weighting alone helped, you would need a controlled comparison.
+
+For PDFs with selectable text, the [draft checker](engine/references/story.md) flags numbers missing from the cited passages and some mismatches between values and metrics. Check scans, complex tables and the interpretation of results yourself. Opening an outline directly skips this check.
+
+**Working with unpublished material?** Studio and the export engine run locally. Your assistant may send the material it reads to a model provider. Check its data settings before sharing a draft.
+
+## Use the command line
+
+If you already have a Markdown outline or want to automate exports, download the [offline Skill](https://github.com/shaoXiang0325/research-ppt/releases/download/v1.2.0/Research-PPT-Offline-1.2.0.zip). Unzip it and open a terminal in the extracted `research-ppt` folder. This example only needs Node.js 18.18 or later and npm.
 
 ```sh
 node scripts/render.cjs --setup --offline
 node scripts/render.cjs --doctor
-ENGINE=$(node scripts/render.cjs --engine-dir)
-node scripts/render.cjs "$ENGINE/references/unet.md" unet.pptx --slides 5 --project unet.zip
+node scripts/render.cjs "$(node scripts/render.cjs --engine-dir)/references/unet.md" unet.pptx --slides 5 --project unet.zip
 ```
 
-Open the editable table on slide four and check the comparison against the linked paper. Use fresh output paths on later runs. [PowerShell and setup details](adapter/skills/research-ppt/references/setup.md).
-
-The portable adapter only contacts GitHub during an explicit online setup without a local package. The offline flag forbids that download. Optional native dependencies require `--setup --native`. The engine processes papers locally. Your agent may have separate data-handling settings.
-
-## Use a paper
-
-For a selectable-text PDF, install Python and PyMuPDF in your chosen environment. See [local tools](engine/references/local-tools.md) for selecting Python, LibreOffice and Poppler. From the same Skill folder, build the index, then use the paper and [draft format](engine/references/story.md) to write draft.json with your agent or by hand.
+The command turns the [bundled English outline](engine/references/unet.md) into a five-slide deck. Try editing the results table on slide 4. To use your own outline, save it as `talk.md` in the same folder and run the command below. Choose new output names when you rerun it.
 
 ```sh
-node scripts/render.cjs --evidence paper.pdf evidence.json
-node scripts/render.cjs --story paper.pdf draft.json talk.json --audit audit.json
-node scripts/render.cjs talk.json --check --strict
-node scripts/render.cjs talk.json talk.pptx --project talk.zip --report report.json
+node scripts/render.cjs talk.md talk.pptx --project talk.zip
 ```
 
-Read the review flags before presenting. The checks catch some unsupported numbers, label mix-ups and overstated claims. They cannot determine scientific validity. The default body limit for non-cover slides containing Han text is 75 non-space characters. Set `--max-body N` for another target. Direct Markdown or [version 2 plans](engine/references/format.md) bypass the story checks.
+<details>
+<summary>Other installation options, equations and slide previews</summary>
 
-Add `--preview proof` for a LibreOffice PDF and, with Poppler, slide previews. Inspect figures, units and equations. The [U-Net example](engine/references/unet.md) uses figures of merit from [Ronneberger, Fischer and Brox (2015)](https://arxiv.org/abs/1505.04597). No research PDFs are bundled.
+- For a manual install, unpack the [lightweight Skill](https://github.com/shaoXiang0325/research-ppt/releases/download/v1.2.0/Research-PPT-Skill-1.2.0.zip) into your assistant's [skills directory](#upgrades-and-rollback). Run `node scripts/render.cjs --setup` inside `research-ppt`. If the local archive is absent, setup downloads and verifies the pinned engine. See the [setup guide](adapter/skills/research-ppt/references/setup.md).
+- For editable equations in the portable CLI, run `node scripts/render.cjs --setup --native` to install Canvas. This needs network access or a prepared npm cache. For a standalone command, see the [CLI guide](release/cli.md).
+- Add `--preview proof` to an export to render a PDF with LibreOffice. Poppler adds PNGs for each slide. See [local tool paths](engine/references/local-tools.md) for Windows, macOS and Linux.
+- Check downloads against [SHA256SUMS.txt](https://github.com/shaoXiang0325/research-ppt/releases/download/v1.2.0/SHA256SUMS.txt). Keep your own files outside the complete kit's folder so its installer can verify the package.
 
-## Install the complete kit
+</details>
 
-Unzip the named complete kit from Releases. From that directory run the following. The GitHub-generated source archives need the build steps below first.
+## Upgrades and rollback
+
+<details>
+<summary>Check versions, upgrade or restore an earlier installation</summary>
+
+Run these commands from the complete kit. Replace `all` with the assistant you selected if you installed just one. Preview changes with `--dry-run`. Save the Backup ID printed after the upgrade.
 
 ```sh
-node install.cjs --verify
-node install.cjs all --user --dry-run
-node install.cjs all --user
 node install.cjs all --user --status
+node install.cjs all --user --upgrade --dry-run
+node install.cjs all --user --upgrade
 ```
 
-Replace `all` with `claude`, `codex` or `antigravity` for one client. Replace `--user` with an existing project directory to limit the installation to it. Use `--basic` to skip native math rendering and Studio. For existing managed entries add `--upgrade` to the install and dry run. Save the printed backup ID. Restore with `node install.cjs all --user --rollback BACKUP_ID` using the original kit, targets and scope.
+To restore the previous installation, use the same kit and scope you used for the upgrade. Substitute the recorded ID for `BACKUP_ID`.
 
-| Host | Personal Skill folder | Invocation after restarting |
-|---|---|---|
-| Claude Code | `~/.claude/skills/research-ppt` | Request Research PPT. The full installer also supplies `/ppt`. |
-| Codex | `~/.agents/skills/research-ppt` | `$research-ppt` |
-| Antigravity | `~/.gemini/config/skills/research-ppt` | `/research-ppt` |
+```sh
+node install.cjs all --user --rollback BACKUP_ID --dry-run
+node install.cjs all --user --rollback BACKUP_ID
+```
 
-Open the HTML returned by `node scripts/render.cjs --studio-path` from a full managed Skill and load the project ZIP. [Studio guide](studio/README.md).
+For a project installation, replace `--user` with an existing project directory. Codex and Antigravity share the project's `.agents/skills`. Personal skill directories are `~/.claude/skills` for Claude Code, `~/.agents/skills` for Codex and `~/.gemini/config/skills` for Antigravity.
+
+</details>
 
 ## Build from source
 
-Use a clean checkout. The PDF tests require PyMuPDF and Pillow. Keep generated output outside the repository. The release catalog verifies the built files, so rebuild it after edits.
+<details>
+<summary>Install dependencies, run tests and build release packages</summary>
+
+Start in a clean checkout. GitHub's automatic source archives also need these build steps. PDF tests require PyMuPDF and Pillow. Use a new output directory outside the repository.
 
 ```sh
 npm ci --prefix engine --include=optional --ignore-scripts
@@ -86,6 +166,8 @@ node release/pack-cli.cjs ../dist
 node release/skill.cjs ../dist
 ```
 
-The source checkout includes the published Skill pin. Building your own archives regenerates it for your local build. Always pair that Skill with its matching package. See [contributing](CONTRIBUTING.md) and [license notices](NOTICE.md).
+Packaging generates the Skill's integrity check for this engine build. Always use the Skill and engine from the same build.
 
-Research PPT is an independent project designed to integrate with [Claude Scholar](https://github.com/Galaxy-Dawn/claude-scholar).
+</details>
+
+[Input formats](engine/references/format.md) · [Figures and layout](engine/references/upgrade.md) · [Studio](studio/README.md) · [Contributing](CONTRIBUTING.md) · [License](LICENSE) · [Third-party notices](NOTICE.md)

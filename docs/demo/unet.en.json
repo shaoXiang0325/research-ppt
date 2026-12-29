@@ -1,0 +1,62 @@
+{
+  "version": 2,
+  "language": "en-US",
+  "theme": "folio",
+  "density": "talk",
+  "optimize": true,
+  "minutes": 3,
+  "title": "How does U-Net separate touching cells?",
+  "slides": [
+    {
+      "type": "cover",
+      "title": "How does U-Net separate touching cells?",
+      "subtitle": "Why a few pixels in a microscope image matter during training",
+      "author": "Journal club · Ronneberger, Fischer & Brox · 2015",
+      "notes": "Imagine two cells side by side. Label just a few pixels in the gap as part of a cell and the two cells merge. How can we get a network to pay more attention to those pixels?",
+      "sources": ["Ronneberger et al. (2015), p. 5, Fig. 3 https://arxiv.org/pdf/1505.04597#page=5"]
+    },
+    {
+      "type": "equation",
+      "title": "Errors in narrow gaps cost more",
+      "latex": "w(\\mathbf{x})=w_c(\\mathbf{x})+w_0\\cdot\\exp\\left(-\\frac{(d_1(\\mathbf{x})+d_2(\\mathbf{x}))^2}{2\\sigma^2}\\right)",
+      "eqNumber": "2",
+      "mathMode": "native",
+      "verified": true,
+      "body": "Add the distances from a pixel to the two nearest cell borders. A smaller sum gives that pixel more weight during training.",
+      "credit": "Ronneberger et al. (2015), p. 5, Eq. 2",
+      "notes": "The first term balances the pixel classes. The second gives more weight to pixels close to both cells. The authors set the coefficient to ten. The actual increase depends on the distances.",
+      "sources": ["Ronneberger et al. (2015), p. 5, Eq. 2 and Fig. 3 https://arxiv.org/pdf/1505.04597#page=5"]
+    },
+    {
+      "type": "chart",
+      "title": "U-Net scored higher on both datasets",
+      "summary": "2015 ISBI Cell Tracking Challenge · Mean intersection over union (higher is better)",
+      "chart": {
+        "kind": "column",
+        "labels": ["PhC-U373", "DIC-HeLa"],
+        "series": [
+          { "name": "U-Net", "values": [0.9203, 0.7756] },
+          { "name": "Runner-up", "values": [0.83, 0.46] }
+        ],
+        "axisMin": 0,
+        "axisMax": 1,
+        "format": "0.0%",
+        "showValues": true
+      },
+      "insight": {
+        "heading": "DIC-HeLa",
+        "body": "U-Net led by about 32 percentage points here, compared with 9 on PhC-U373."
+      },
+      "credit": "Ronneberger et al. (2015), p. 7, Table 2",
+      "notes": "Intersection over union divides the area of overlap by the total area covered by either mask. U-Net led by 0.0903 on PhC-U373 and 0.3156 on DIC-HeLa. The runner-up may be a different team on each dataset.",
+      "sources": ["Ronneberger et al. (2015), p. 7, Table 2, u-net (2015) and second-best 2015 rows https://arxiv.org/pdf/1505.04597#page=7"]
+    },
+    {
+      "type": "closing",
+      "title": "How much did border weighting help?",
+      "subtitle": "Try training the same network on the same data with and without the extra weight.",
+      "notes": "Table 2 compares complete methods. It cannot isolate the effect of the extra weight. This controlled comparison is a question for our journal club.",
+      "sources": ["Discussion based on Ronneberger et al. (2015), Eq. 2 and Table 2 https://arxiv.org/abs/1505.04597"]
+    }
+  ]
+}

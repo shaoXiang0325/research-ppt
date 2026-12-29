@@ -1,0 +1,62 @@
+{
+  "version": 2,
+  "language": "zh-CN",
+  "theme": "folio",
+  "density": "talk",
+  "optimize": true,
+  "minutes": 3,
+  "title": "U-Net 如何分开紧贴的细胞？",
+  "slides": [
+    {
+      "type": "cover",
+      "title": "U-Net 如何分开紧贴的细胞？",
+      "subtitle": "从显微图像里的一条细缝，读懂 U-Net 的训练方法",
+      "author": "论文分享 · Ronneberger、Fischer、Brox · 2015",
+      "notes": "想象两个紧挨着的细胞。如果模型把中间那条细缝也涂成了细胞，两个细胞就连在了一起。怎样让模型在训练时更重视这几个像素？",
+      "sources": ["Ronneberger 等（2015），第 5 页，图 3 https://arxiv.org/pdf/1505.04597#page=5"]
+    },
+    {
+      "type": "equation",
+      "title": "越靠近两条细胞边界，像素权重越高",
+      "latex": "w(\\mathbf{x})=w_c(\\mathbf{x})+w_0\\cdot\\exp\\left(-\\frac{(d_1(\\mathbf{x})+d_2(\\mathbf{x}))^2}{2\\sigma^2}\\right)",
+      "eqNumber": "2",
+      "mathMode": "native",
+      "verified": true,
+      "body": "把像素到最近两个细胞边界的距离相加。距离之和越小，模型在这里分错一个像素的代价就越高。",
+      "credit": "Ronneberger 等（2015），第 5 页，式（2）",
+      "notes": "第一项用来平衡各类别的像素数量。第二项给靠近两条细胞边界的像素增加权重。作者把系数设为 10，实际增加多少还取决于距离。",
+      "sources": ["Ronneberger 等（2015），第 5 页，式（2）和图 3 https://arxiv.org/pdf/1505.04597#page=5"]
+    },
+    {
+      "type": "chart",
+      "title": "U-Net 在两项细胞分割测试中都领先",
+      "summary": "2015 年 ISBI 细胞追踪挑战赛 · 平均交并比越高，预测与标注越吻合",
+      "chart": {
+        "kind": "column",
+        "labels": ["PhC-U373", "DIC-HeLa"],
+        "series": [
+          { "name": "U-Net", "values": [0.9203, 0.7756] },
+          { "name": "各项第二名", "values": [0.83, 0.46] }
+        ],
+        "axisMin": 0,
+        "axisMax": 1,
+        "format": "0.0%",
+        "showValues": true
+      },
+      "insight": {
+        "heading": "DIC-HeLa",
+        "body": "这组图像上的差距更大，U-Net 领先约 32 个百分点。"
+      },
+      "credit": "Ronneberger 等（2015），第 7 页，表 2",
+      "notes": "交并比是预测区域和人工标注重叠的面积除以两者合并后的面积。两组数据上，U-Net 与当年各项第二名的得分差分别为 0.0903 和 0.3156。两项第二名可能来自不同团队。",
+      "sources": ["Ronneberger 等（2015），第 7 页，表 2 中 u-net (2015) 和 second-best 2015 两行 https://arxiv.org/pdf/1505.04597#page=7"]
+    },
+    {
+      "type": "closing",
+      "title": "边界加权贡献了多少？",
+      "subtitle": "保持网络和训练数据不变，比较有无边界加权时的分割结果。",
+      "notes": "论文表 2 比较的是完整方法。单看这张表，还无法把分数差归因于边界加权。这里提出的对照实验是留给组会的讨论题。",
+      "sources": ["讨论依据为 Ronneberger 等（2015），式（2）和表 2 https://arxiv.org/abs/1505.04597"]
+    }
+  ]
+}
