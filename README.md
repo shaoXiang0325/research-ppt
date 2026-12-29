@@ -10,7 +10,42 @@
 
 Starting with a PDF? **Claude Code, Codex or Antigravity** can read the paper and draft the talk. Already have an outline? Open **Studio**, the offline editor, in your browser to edit and export slides.
 
-[Download](https://github.com/shaoXiang0325/research-ppt/releases/download/v1.2.0/Research-PPT-1.2.0.zip) · [Try Studio](#try-studio) · [Use a PDF](#start-from-a-paper) · [CLI](#use-the-command-line)
+[Download](https://github.com/shaoXiang0325/research-ppt/releases/download/v1.2.0/Research-PPT-1.2.0.zip) · [Who it’s for](#who-is-it-for) · [Try Studio](#try-studio) · [Use a PDF](#start-from-a-paper) · [CLI](#use-the-command-line)
+
+## A robotics paper in eight slides
+
+Can a model operate a real robot after practicing only in simulation? In a [November 2026 preprint (v2)](https://arxiv.org/pdf/2611.18562v2), Tang and colleagues used PEAR to train a reasoning model to pick up objects and line up blocks in simulation. They tested those same tasks on a physical robot the model had never used.
+
+**Six-minute journal club talk.** The four slides below show the cover, the main result, a breakdown by task and the reasons for failure.
+
+<p align="center">
+  <a href="docs/demo/pear.en-1.jpg"><img src="docs/demo/pear.en-1.jpg" width="49%" alt="Slide 1. Robot skills from simulation. An AI illustration shows a gripper holding an orange cube."></a>
+  <a href="docs/demo/pear.en-2.png"><img src="docs/demo/pear.en-2.png" width="49%" alt="Slide 2. The final model completed 18 of 30 trials on a physical YAM robot."></a>
+</p>
+<p align="center">
+  <a href="docs/demo/pear.en-6.png"><img src="docs/demo/pear.en-6.png" width="49%" alt="Slide 6. Success counts on the same robot were 0, 7 and 18 out of 30 trials for each model."></a>
+  <a href="docs/demo/pear.en-7.png"><img src="docs/demo/pear.en-7.png" width="49%" alt="Slide 7. Of 12 failures, six hit the round limit, three left blocks misaligned, two knocked objects over and one ball rolled away."></a>
+</p>
+
+Slide 6 keeps the trial counts visible. The model succeeded in **12 of 20** pickup trials and **6 of 10** block alignment trials, for **18 of 30** overall. Check the numbers against [Figure 7](https://arxiv.org/pdf/2611.18562v2#page=8) and the [trial log](https://arxiv.org/pdf/2611.18562v2#page=19).
+
+<details>
+<summary>Show the other four slides on robot control, simulation results and discussion</summary>
+
+<p align="center">
+  <a href="docs/demo/pear.en-3.png"><img src="docs/demo/pear.en-3.png" width="49%" alt="Slide 3. The model observes the scene, chooses an action and checks the result."></a>
+  <a href="docs/demo/pear.en-4.png"><img src="docs/demo/pear.en-4.png" width="49%" alt="Slide 4. LIBERO simulation success rose from 1.6% to 74.4%."></a>
+</p>
+<p align="center">
+  <a href="docs/demo/pear.en-5.png"><img src="docs/demo/pear.en-5.png" width="49%" alt="Slide 5. The two policies trade places when a new task replaces a reworded instruction."></a>
+  <a href="docs/demo/pear.en-8.png"><img src="docs/demo/pear.en-8.png" width="49%" alt="Slide 8. Which skills would transfer to tasks never practiced in simulation?"></a>
+</p>
+
+</details>
+
+**Try editing a slide.** Download the [English deck plan](docs/demo/pear.en.json) or the [Chinese deck plan](docs/demo/pear.zh-CN.json) and the [cover illustration](docs/demo/pear-cover.jpg). Keep the filenames. In [Studio](#try-studio), click **打开** (Open) and select both files together. All three charts and the table stay editable in PowerPoint.
+
+Research PPT 1.2.0 exported the PPTX and LibreOffice rendered these previews. The cover uses an AI illustration. The experimental data come from the paper.
 
 ## A three-minute paper talk
 
@@ -25,7 +60,7 @@ How would you explain [U-Net](https://arxiv.org/abs/1505.04597) to someone who h
   <a href="docs/demo/unet.en-4.png"><img src="docs/demo/unet.en-4.png" width="49%" alt="Slide 4. What experiment would isolate the effect of border weighting?"></a>
 </p>
 
-Click a slide to enlarge it. Research PPT 1.2.0 exported this deck to PPTX, and LibreOffice rendered the previews. You can edit the equation on slide 2 and the chart on slide 3 in PowerPoint. Try the [English example](docs/demo/unet.en.json) or the [Chinese example](docs/demo/unet.zh-CN.json) in Studio.
+Click a slide to enlarge it. You can edit the equation on slide 2 and the chart on slide 3 in PowerPoint. Try the [English example](docs/demo/unet.en.json) or the [Chinese example](docs/demo/unet.zh-CN.json) in Studio.
 
 ## Who is it for?
 
@@ -41,7 +76,7 @@ Click a slide to enlarge it. Research PPT 1.2.0 exported this deck to PPTX, and 
 **All you need is a browser.** Studio works offline, without Node.js, an AI account or an API key. The controls in v1.2.0 are in Chinese. The labels below match the buttons on screen.
 
 1. Download and unzip [Research-PPT-1.2.0.zip](https://github.com/shaoXiang0325/research-ppt/releases/download/v1.2.0/Research-PPT-1.2.0.zip). Open `studio/Research-PPT-Studio.html` in your browser.
-2. Edit the built-in example, or get the four slides above. On the [English example page](docs/demo/unet.en.json), click **Download raw file** to save the JSON file outside the kit folder. In Studio, click **打开** (Open) and select it.
+2. Edit the built-in example, or try the four-slide U-Net example. On the [English example page](docs/demo/unet.en.json), click **Download raw file** to save the JSON file outside the kit folder. In Studio, click **打开** (Open) and select it.
 3. Select slide 3. Try changing the title or chart data on the right. The speaker notes and sources appear below the slide.
 4. Click **导出 PPTX** (Export PPTX) to get your PowerPoint file. Click **保存项目** (Save project) to get a ZIP you can reopen in Studio.
 

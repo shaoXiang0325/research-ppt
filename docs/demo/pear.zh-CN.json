@@ -1,0 +1,239 @@
+{
+  "version": 2,
+  "theme": "orbit",
+  "language": "zh-CN",
+  "minutes": 6,
+  "density": "talk",
+  "optimize": true,
+  "slideCount": 8,
+  "title": "从仿真到真机",
+  "slides": [
+    {
+      "type": "cover",
+      "title": "从仿真到真机",
+      "subtitle": "推理模型只在模拟器里练习，能操控真实机械臂吗？",
+      "author": "PEAR · Tang 等 · 2026 年 11 月 · v2\n封面为 AI 示意图",
+      "image": "pear-cover.jpg",
+      "alt": "机械臂握住一块橙色方块，线框逐渐过渡到实体。AI 概念图。",
+      "placement": "split",
+      "locked": true,
+      "notes": "假设训练时只能在模拟器里操作机械臂。换到实验室，摄像头的位置、机械臂的尺寸和物体的摩擦力都可能变。Tang 等人用一台训练时没见过的机器人来检验迁移。封面是 AI 绘制的概念图，实际实验使用双臂 YAM。",
+      "sources": [
+        "Tang et al. (2026). Training Reasoning Models in Simulation to Natively Use Real Robots. arXiv:2611.18562v2. https://arxiv.org/pdf/2611.18562v2#page=1"
+      ]
+    },
+    {
+      "type": "metric",
+      "title": "抓取和对齐积木都能迁移到真机",
+      "value": "60%",
+      "label": "30 次真机试验中成功 18 次",
+      "body": "模型只在模拟器里练习这两项任务。换到双臂机器人 YAM 后，研究团队直接测试，没有追加训练。",
+      "credit": "Tang 等，图 7 · 每个模型各试 30 次",
+      "notes": "研究团队把同一台双臂 YAM 交给三个模型。每个模型尝试抓取物体 20 次、用三角尺推齐积木 10 次。基础模型一次也没有成功。最终模型成功了 18 次。训练阶段没有使用真机数据，两类任务此前都在仿真里练过。",
+      "sources": [
+        "Tang 等（2026），第 8 页，图 7a、7b 和第 4.4 节 https://arxiv.org/pdf/2611.18562v2#page=8",
+        "Tang 等（2026），第 6 页，真机评测方案 https://arxiv.org/pdf/2611.18562v2#page=6"
+      ]
+    },
+    {
+      "type": "steps",
+      "title": "模型决定夹爪下一步去哪，控制器负责移动",
+      "steps": [
+        {
+          "heading": "观察",
+          "body": "读取相机画面、机械臂状态和任务指令。"
+        },
+        {
+          "heading": "选动作",
+          "body": "预测夹爪下一步的位置、朝向和开合幅度。"
+        },
+        {
+          "heading": "再观察",
+          "body": "控制器执行动作。模型看新画面，判断是否需要调整。"
+        }
+      ],
+      "caption": "PEAR 用仿真任务的成败训练 Qwen3.8-27B，无需专家演示。",
+      "credit": "Tang 等，第 3.1–3.2 节",
+      "notes": "作者搭建了名为 PEAR 的训练系统，用强化学习训练 Qwen3.8-27B。模型没有拿到专家演示。它靠动作反馈修正判断，模拟器在一轮任务结束时给出成功或失败的奖励。不同机器人共用动作表达方式，各自的控制器负责具体执行。",
+      "sources": [
+        "Tang 等（2026），第 4 页，第 3.1 节 https://arxiv.org/pdf/2611.18562v2#page=4",
+        "Tang 等（2026），第 5 页，第 3.2 节 https://arxiv.org/pdf/2611.18562v2#page=5",
+        "Tang 等（2026），第 15 页，表 1 https://arxiv.org/pdf/2611.18562v2#page=15"
+      ]
+    },
+    {
+      "type": "chart",
+      "title": "单臂仿真中，成功率从 1.6% 升到 74.4%",
+      "summary": "LIBERO 单臂仿真 · 每次评测覆盖 40 项任务，共 2,000 次尝试",
+      "chart": {
+        "kind": "column",
+        "labels": [
+          "基础模型",
+          "第 148 步",
+          "第 184 步",
+          "第 225 步"
+        ],
+        "series": [
+          {
+            "name": "成功率",
+            "values": [
+              0.016,
+              0.64,
+              0.695,
+              0.744
+            ]
+          }
+        ],
+        "axisMin": 0,
+        "axisMax": 1,
+        "format": "0.0%",
+        "showValues": true,
+        "highlight": 4
+      },
+      "credit": "Tang 等，图 3 和第 4.1 节 · 横轴为所选训练节点",
+      "notes": "图中每根柱子都是一次完整评测。模型先练三组 LIBERO 任务，从第 149 步起加入更长的多步任务。第 225 步是仅在 LIBERO 上训练的版本。每次评测覆盖 40 个任务，每个任务 50 次。",
+      "sources": [
+        "Tang 等（2026），第 4 页，图 3a、3b https://arxiv.org/pdf/2611.18562v2#page=4",
+        "Tang 等（2026），第 6 页，第 4.1 节 https://arxiv.org/pdf/2611.18562v2#page=6",
+        "Tang 等（2026），第 15 页，表 1 https://arxiv.org/pdf/2611.18562v2#page=15"
+      ]
+    },
+    {
+      "type": "chart",
+      "title": "换个任务和换种说法，哪种更难？",
+      "summary": "LIBERO-Pro 仿真成功率 · 两个模型都只在 LIBERO 上训练",
+      "chart": {
+        "kind": "column",
+        "labels": [
+          "同一场景换任务",
+          "同一任务换说法"
+        ],
+        "series": [
+          {
+            "name": "推理模型",
+            "values": [
+              0.574,
+              0.733
+            ]
+          },
+          {
+            "name": "π0.5",
+            "values": [
+              0.0075,
+              0.958
+            ]
+          }
+        ],
+        "axisMin": 0,
+        "axisMax": 1,
+        "format": "0.00%",
+        "showValues": true
+      },
+      "caption": "换任务时推理模型领先。只改指令措辞时，模仿专家演示的 π0.5 表现更好。",
+      "credit": "Tang 等，表 3 · π0.5 的成绩引自 Zhou 等",
+      "notes": "在 LIBERO-Pro 中，研究者保留桌面场景，改变任务目标，或只改指令措辞。更换目标时，强化学习模型的成功率更高。只改措辞时，基于演示学习的 π0.5 得分更高。两者的训练方式不同，π0.5 的数据引自前人研究。",
+      "sources": [
+        "Tang 等（2026），第 17 页，附录 C 表 3，Task 与 Semantic 两列 https://arxiv.org/pdf/2611.18562v2#page=17",
+        "Tang 等（2026），第 6 页，基线数据出处 https://arxiv.org/pdf/2611.18562v2#page=6"
+      ]
+    },
+    {
+      "type": "table",
+      "title": "双臂仿真训练后，真机成功 18 次",
+      "summary": "先用 LIBERO 练习单臂操作，再用 RoboDojo 练习双臂抓取和对齐积木。",
+      "rows": [
+        [
+          "训练阶段",
+          "抓取物体",
+          "对齐积木",
+          "合计"
+        ],
+        [
+          "基础模型",
+          "0/20",
+          "0/10",
+          "0/30"
+        ],
+        [
+          "仅 LIBERO",
+          "6/20",
+          "1/10",
+          "7/30"
+        ],
+        [
+          "再加 RoboDojo",
+          "12/20",
+          "6/10",
+          "18/30"
+        ]
+      ],
+      "widths": [
+        1.65,
+        1,
+        1.15,
+        0.87
+      ],
+      "align": [
+        "left",
+        "right",
+        "right",
+        "right"
+      ],
+      "highlightRow": 3,
+      "credit": "Tang 等，图 7 和表 7 · 同一台双臂 YAM · 成功次数 / 试验次数",
+      "notes": "研究团队先在 LIBERO 中训练单臂模型，再在 RoboDojo 里用另一台双臂机器人练习抓取和对齐积木。真机抓取有 10 件物品，每件试 2 次。对齐积木有 5 种摆法，每种试 2 次。两项任务的成功率都达到六成，但试验次数不同。",
+      "sources": [
+        "Tang 等（2026），第 8 页，图 7a、7b 和第 4.4 节 https://arxiv.org/pdf/2611.18562v2#page=8",
+        "Tang 等（2026），第 19 页，附录 G 表 7 https://arxiv.org/pdf/2611.18562v2#page=19",
+        "Tang 等（2026），第 15 页，表 1 https://arxiv.org/pdf/2611.18562v2#page=15"
+      ]
+    },
+    {
+      "type": "chart",
+      "title": "12 次失败中，6 次触及轮次上限",
+      "summary": "双臂 YAM · 每次试验最多 25 轮",
+      "chart": {
+        "kind": "bar",
+        "labels": [
+          "用完轮次",
+          "积木未对齐",
+          "碰倒物体",
+          "网球滚走"
+        ],
+        "series": [
+          {
+            "name": "失败次数",
+            "values": [
+              6,
+              3,
+              2,
+              1
+            ]
+          }
+        ],
+        "format": "0",
+        "axisMin": 0,
+        "axisMax": 7,
+        "highlight": 1,
+        "showValues": true
+      },
+      "credit": "Tang 等，附录 G 表 7 · 按失败原因统计次数",
+      "notes": "附录逐次列出了最终模型失败的原因。三次积木没有对齐，两次碰倒物体，还有一次网球滚走。另六次没有在轮次上限内完成。仅凭这些记录，不能推断放宽上限就一定会成功。",
+      "sources": [
+        "Tang 等（2026），第 19 页，附录 G 失败分析和表 7 https://arxiv.org/pdf/2611.18562v2#page=19",
+        "Tang 等（2026），第 6 页，真机评测方案 https://arxiv.org/pdf/2611.18562v2#page=6"
+      ]
+    },
+    {
+      "type": "closing",
+      "title": "换了机器人，任务仍然熟悉",
+      "subtitle": "在同一台真机上，换成仿真里没练过的任务，成功率还有多高？",
+      "notes": "这里展示了两项仿真技能向真实设备的迁移。论文还展示了画画等定性例子，这些演示不计入真机成功率。下一步可以分别改变机器人和任务，记录每一类的成功次数与失败原因。",
+      "sources": [
+        "Tang 等（2026），第 8 页，第 4.4 节和图 7c https://arxiv.org/pdf/2611.18562v2#page=8",
+        "Tang 等（2026），第 9 页，第 5 节 https://arxiv.org/pdf/2611.18562v2#page=9",
+        "Tang 等（2026），第 19 页，表 7 https://arxiv.org/pdf/2611.18562v2#page=19"
+      ]
+    }
+  ]
+}
