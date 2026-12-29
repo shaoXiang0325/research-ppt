@@ -79,6 +79,7 @@ npm test --prefix studio
 node build-runtime.cjs
 node release/files.cjs
 node install.cjs --verify
+npm install --prefix ./node_modules/canvas-cache --no-save --no-package-lock --ignore-scripts --include=optional "@napi-rs/canvas@0.1.80"
 node --test release/install.test.cjs release/cli.test.cjs release/portable.test.cjs
 node release/bundle.cjs ../dist
 node release/pack-cli.cjs ../dist

@@ -39,13 +39,18 @@ test('Unix lookup preserves spaces, ignores implicit current directory and honor
   assert.equal(mac('soffice')[0].path, app);
   assert.equal(mac('pdftoppm')[0].path, '/opt/homebrew/bin/pdftoppm');
 });
-test('Explicit overrides are single paths. Invalid settings do not silently choose a different tool', () => {
+test('Explicit overrides are single paths. Invalid settings do not silently choose a different tool', t => {
   for (const value of ['python3 -B', './script', '/missing/python']) {
     const get = fixture('linux', { PATH:'/bin', RESEARCH_PPT_PYTHON: value }, ['/bin/python3']);
     assert.equal(get('python').length, 1);
     assert.match(get('python')[0].reason, /RESEARCH_PPT_PYTHON.*(absolute|not found)/);
   }
-  const invalid = candidates('python', { env: { RESEARCH_PPT_PYTHON: __dirname } });
+  // Pass Windows' extension check so every platform tests the directory rejection.
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ppt-path-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const directory = path.join(root, 'python.exe');
+  fs.mkdirSync(directory);
+  const invalid = candidates('python', { env: { RESEARCH_PPT_PYTHON: directory } });
   assert.match(invalid[0].reason, /regular file/);
 });
 

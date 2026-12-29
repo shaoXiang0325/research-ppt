@@ -28,6 +28,8 @@ jobs:
       - run: node build-runtime.cjs
       - run: node release/files.cjs
       - run: node install.cjs --verify
+      - name: Prepare npm metadata and platform binaries for the offline CLI test
+        run: npm install --prefix "${{ runner.temp }}/canvas-cache" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund --include=optional "@napi-rs/canvas@0.1.80"
       - run: node --test release/install.test.cjs release/cli.test.cjs release/portable.test.cjs
       - run: node release/bundle.cjs "${{ runner.temp }}/dist"
       - run: node release/pack-cli.cjs "${{ runner.temp }}/dist"
