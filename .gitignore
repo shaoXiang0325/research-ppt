@@ -1,0 +1,16 @@
+node_modules/
+__pycache__/
+*.pyc
+*.log
+*.pptx
+*.zip
+*.tgz
+*.pdf
+.env
+.env.*
+.DS_Store
+/dist/
+/RELEASE.json
+/runtime/*
+!/runtime/THIRD-PARTY-NOTICES.txt
+/studio/Research-PPT-Studio.html

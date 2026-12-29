@@ -1,0 +1,37 @@
+{
+  "name": "claude-scholar-research-ppt",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Standalone Research PPT engine for editable scientific presentations",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "scripts": {
+    "test": "node --test scripts/tests.cjs scripts/diagnostics.test.cjs scripts/direction.test.cjs scripts/focus.test.cjs scripts/formula-flow.test.cjs scripts/legend.test.cjs scripts/math.test.cjs scripts/photo.test.cjs scripts/presentation6.test.cjs scripts/render.test.cjs scripts/upgrade.test.cjs scripts/visual.test.cjs scripts/boundary.test.cjs scripts/local-tools.test.cjs",
+    "demo": "node scripts/render.cjs references/example.json scholar-demo.pptx",
+    "doctor": "node scripts/render.cjs --doctor",
+    "test:pdf": "node scripts/local-tools.cjs"
+  },
+  "dependencies": {
+    "fontkit": "2.0.4",
+    "image-size": "1.2.1",
+    "jpeg-js": "0.4.4",
+    "jszip": "3.10.1",
+    "pngjs": "7.0.0",
+    "pptxgenjs": "4.0.1"
+  },
+  "main": "./index.cjs",
+  "exports": {
+    ".": "./index.cjs",
+    "./browser": "./browser.cjs",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "research-ppt": "./scripts/render.cjs"
+  },
+  "optionalDependencies": {
+    "@napi-rs/canvas": "0.1.80",
+    "mathjax-full": "3.2.2"
+  }
+}

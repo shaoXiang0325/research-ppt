@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Research PPT /*VERSION*/ · 研究汇报编辑器</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span>R</span>Research PPT <small>/*VERSION*/</small></div>
+  <label class="docname"><input id="docname" aria-label="演示文稿名称" maxlength="180"><span id="saved">本地示例</span></label>
+  <div class="actions">
+    <button id="begin" title="新建空白文稿或切换示例">新建</button>
+    <button id="open" title="导入 JSON、Markdown 或项目包">打开</button>
+    <button id="save" title="保存文稿和图片，下次可继续编辑">保存项目</button>
+    <button id="export" class="primary">导出 PPTX</button>
+    <button id="help" title="使用说明与素材来源" aria-label="使用说明与素材来源">?</button>
+  </div>
+</header>
+<main>
+  <nav id="sidebar" aria-label="幻灯片列表">
+    <div class="navtitle"><b>页面</b><span id="total"></span><button id="add" title="在当前内容后添加">＋ 添加</button></div>
+    <div id="thumbs"></div>
+  </nav>
+  <section id="workspace" aria-label="文稿预览">
+    <div class="toolbar">
+      <div id="themes" aria-label="主题">
+        <button data-theme="atlas"><i></i>远山</button>
+        <button data-theme="folio"><i></i>书页</button>
+        <button data-theme="orbit"><i></i>极夜</button>
+      </div>
+      <select id="density" aria-label="正文字号方案">
+        <option value="standard">标准 · 18 磅起</option>
+        <option value="talk">投影 · 24 磅起</option>
+      </select>
+      <button id="play" title="专注预览，用左右方向键切换">▷  放映</button>
+    </div>
+    <div id="alert" role="alert" hidden></div>
+    <div class="middle">
+      <div id="canvasBox"><div id="stage" tabindex="0" aria-label="幻灯片预览，左右方向键翻页"></div></div>
+      <div class="pager">
+        <span id="pageMeta"></span>
+        <div><button id="prev" aria-label="上一页" title="上一页">‹</button><span id="now"></span><button id="next" aria-label="下一页" title="下一页">›</button></div>
+        <button id="check" title="查看逐页检查"></button>
+      </div>
+    </div>
+    <div id="notes">
+      <div class="notetitle"><label for="speech">讲者备注</label><span id="duration"></span><button id="refs">查看来源</button></div>
+      <textarea spellcheck="false" id="speech" placeholder="在此添加讲稿。备注与来源会写入 PowerPoint 的演讲者备注。"></textarea>
+    </div>
+  </section>
+  <aside aria-label="编辑面板">
+    <div id="tabs">
+      <button data-tab="content">内容</button><button data-tab="design">设计</button><button data-tab="report">检查</button>
+    </div>
+    <div id="inspector"></div>
+    <div id="tools">
+      <button id="undo" title="撤销一次修改">撤销</button>
+      <button id="redo" title="恢复已撤销的修改">重做</button>
+      <div class="spacer"></div>
+      <button id="up" title="上移当前内容页" aria-label="上移">↑</button>
+      <button id="down" title="下移当前内容页" aria-label="下移">↓</button>
+      <button id="copy" title="复制当前内容页">复制</button>
+      <button id="delete" title="删除当前内容页，可撤销">删除</button>
+    </div>
+  </aside>
+</main>
+<dialog id="modal" aria-labelledby="dialogtitle">
+  <div class="modalhead"><h2 id="dialogtitle"></h2><button id="close" aria-label="关闭">×</button></div>
+  <div id="modalcontent"></div>
+</dialog>
+<div id="toast" hidden role="status"></div>
+<div id="focus" hidden><div id="fullstage" aria-label="放映页"></div><div class="transport">
+  <button id="backplay">上一页</button><span id="playnum"></span><button id="nextplay">下一页</button><button id="stopplay">退出放映</button>
+</div></div>
+<input type="file" id="importer" accept=".json,.zip,.md,.markdown,.png,.jpeg,.jpg" multiple hidden>
+<noscript>请在启用 JavaScript 的浏览器中打开。所有编辑与生成均在本地进行。</noscript>
+<script type="application/json" id="baked">/*EXAMPLES*/</script>
+<!-- CHUNKS -->
+<script>/*SCRIPT*/</script>
+</body></html>

@@ -1,0 +1,59 @@
+name: Research PPT portability
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [22, 24]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install PyMuPDF Pillow
+      - run: npm ci --prefix engine --ignore-scripts --include=optional
+      - run: npm ci --prefix studio --ignore-scripts --include=optional
+      - run: npm test --prefix engine
+      - run: npm run test:pdf --prefix engine
+      - run: npm test --prefix studio
+      - run: node build-runtime.cjs
+      - run: node release/files.cjs
+      - run: node install.cjs --verify
+      - run: node --test release/install.test.cjs release/cli.test.cjs release/portable.test.cjs
+      - run: node release/bundle.cjs "${{ runner.temp }}/dist"
+      - run: node release/pack-cli.cjs "${{ runner.temp }}/dist"
+      - name: Install the unpacked release and check all three adapters
+        id: accept
+        shell: python
+        run: |
+          import json, os, subprocess, zipfile
+          from pathlib import Path
+          temp = Path(os.environ["RUNNER_TEMP"])
+          package, = (temp / "dist").glob("Research-PPT-*.zip")
+          with zipfile.ZipFile(package) as archive:
+              archive.extractall(temp / "kit")
+          report = temp / "accept.json"
+          subprocess.run(["node", "release/accept.cjs", str(report)],
+                         cwd=temp / "kit" / package.stem, check=True)
+          result = json.loads(report.read_text(encoding="utf-8"))
+          expected = {"Windows": "win32", "Linux": "linux", "macOS": "darwin"}
+          assert result["ok"] and result["platform"] == expected[os.environ["RUNNER_OS"]]
+          assert result["node"].startswith("v${{ matrix.node }}.")
+      - run: node release/skill.cjs "${{ runner.temp }}/dist"
+      - name: Save the platform report only
+        if: always() && (steps.accept.outcome == 'success' || steps.accept.outcome == 'failure')
+        uses: actions/upload-artifact@v4
+        with:
+          name: acceptance-${{ matrix.os }}-node-${{ matrix.node }}
+          path: ${{ runner.temp }}/accept.json
+          if-no-files-found: error
+          retention-days: 14

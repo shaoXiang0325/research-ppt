@@ -1,0 +1,4 @@
+interface:
+  display_name: "Research PPT"
+  short_description: "将论文和实验记录整理为可编辑的科研演示文稿，保留逐页来源和讲稿。"
+  default_prompt: "使用 $research-ppt 把这份研究材料做成中文组会 PPT，保留可编辑图表并在备注中注明来源。"
