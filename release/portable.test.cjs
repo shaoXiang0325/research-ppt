@@ -2,13 +2,21 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),{join}=require('node:path'),{spawnSync}=require('node:child_process');
-const {root,pkg}=require('./files.cjs');
+const {root,pkg,verify,sha}=require('./files.cjs');
+const {copy}=require('./deploy.cjs');
 const {pack}=require('./pack-cli.cjs');
 test('Portable skill works at arbitrary depth with only the pinned package',t=>{
   const base=fs.realpathSync(fs.mkdtempSync(join(require('node:os').tmpdir(),'研究 test ')));
   t.after(()=>fs.rmSync(base,{recursive:true,force:true}));
   const dest=join(base,'unknown','cache','research-ppt');
-  fs.cpSync(join(root,'adapter/skills/research-ppt'),dest,{recursive:true});
+  // Reproduce the lightweight ZIP by copying only catalogued Skill files.
+  const prefix='adapter/skills/research-ppt/';
+  for (const [name,digest] of Object.entries(verify().files)) {
+    if(!name.startsWith(prefix))continue;
+    const target=join(dest,name.slice(prefix.length));
+    copy(name,target);
+    assert.equal(sha(fs.readFileSync(target)),digest,name);
+  }
   const cli=join(dest,'scripts/render.cjs');
   const run=(ok,...args)=>{
     const p=spawnSync(process.execPath,[cli,...args],{cwd:base,encoding:'utf8',timeout:35000,
@@ -16,6 +24,7 @@ test('Portable skill works at arbitrary depth with only the pinned package',t=>{
            NODE_PATH:'',npm_config_cache:join(base,'empty'),npm_config_offline:'true'}});
     assert.ifError(p.error);
     assert.equal(p.status,ok?0:1,p.stdout+p.stderr);
+    if(args[0]==='--probe')assert.ok(p.stdout.trim(),p.stderr||'Probe returned no JSON');
     return (ok||args[0]==='--probe'?p.stdout:p.stderr).trim();
   };
   assert.equal(JSON.parse(run(false,'--probe')).ready,false);
