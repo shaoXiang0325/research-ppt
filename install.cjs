@@ -22,6 +22,16 @@ function directory(dir,create=false) {
   if (info && !info.isDirectory()) throw Error('Expected a plain directory: '+dir);
   if (!info && create) fs.mkdirSync(dir);
 }
+// Restore only the plain files and directories accepted by fingerprint().
+// Keep recursive copy out of the Windows Node 22 rollback path.
+function stageBackup(from,to) {
+  const info=fs.lstatSync(from);
+  if (info.isFile()) return fs.copyFileSync(from,to,fs.constants.COPYFILE_EXCL);
+  if (!info.isDirectory()) throw Error('Unexpected backup entry: '+from);
+  fs.mkdirSync(to);
+  for(const name of fs.readdirSync(from))
+    stageBackup(path.join(from,name),path.join(to,name));
+}
 function fingerprint(file,kind) {
   const info=stat(file);
   if (!info) return null;
@@ -120,11 +130,13 @@ function transaction(selection,project,opts) {
     dirs.forEach(d=>directory(d,true));
     stage=fs.mkdtempSync(path.join(store,'.stage-'));
     if (!opts.rollback && !reuse) stageEngine(path.join(stage,'engine'),edition,release);
-    const ready=targets.map(([kind])=>{
+    const ready=targets.map(([kind],i)=>{
       const to=path.join(stage,kind);
       if(opts.rollback) {
         const from=path.join(prior,kind);
-        if(stat(from)) fs.cpSync(from,to,{recursive:true});
+        if(stat(from)) stageBackup(from,to);
+        if(fingerprint(to,kind)!==saved.before[i]) throw Error('Backup changed during restore.');
+        return saved.before[i];
       } else if(kind==='ppt.md') copy('adapter/commands/ppt.md',to);
       else stageSkill(to,edition,release,kind==='codex' || (kind==='antigravity' && !user));
       return fingerprint(to,kind);
