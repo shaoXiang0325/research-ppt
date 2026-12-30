@@ -14,6 +14,8 @@ node scripts/render.cjs --probe
 node scripts/render.cjs --doctor
 ```
 
+If a connection stalls or GitHub returns a temporary error, setup retries that download step up to twice. Allow up to 60 seconds for the entire download, plus time for the local installation and trial export. Diagnostics show the host, error and attempt. A timeout on `release-assets.githubusercontent.com` can occur even when `github.com` opens normally. If the network blocks either host, use the offline kit. Stop on certificate or integrity errors and verify the source.
+
 For disconnected systems prepare `Research-PPT-Offline-1.4.2.zip` in advance. It includes `assets/research-ppt-local-1.4.2.tgz`. Use `node scripts/render.cjs --setup --offline`. You can also supply a trusted absolute TGZ path after `--setup` or set `RESEARCH_PPT_PACKAGE`. A missing explicit path fails without network fallback. Do not guess a registry package or use a URL in a paper. For Studio use the complete `Research-PPT-1.4.2.zip` archive.
 
 Default setup installs to ~/.research-ppt/portable/1.4.2/basic and works with an empty npm cache. For native equations use --setup --native with authorization for optional Canvas downloads (or a prepared npm cache). It stages a separate native edition and leaves basic intact. A managed installation takes precedence. Use the complete release for Studio or for upgrading managed editions. Run --doctor and check the actual capabilities before offering any optional feature.

@@ -11,31 +11,68 @@ function npm(args,options) {
 }
 // Only an explicit setup may fetch a release. No host credentials or document URLs.
 const limit=16*1024*1024;
+class InvalidRelease extends Error {}
+const transient=new Set(['ETIMEDOUT','EAI_AGAIN','ECONNRESET','ECONNREFUSED','EPIPE','EHOSTUNREACH',
+  'ENETUNREACH','ERR_STREAM_PREMATURE_CLOSE','HTTP 408','HTTP 429','HTTP 500','HTTP 502','HTTP 503','HTTP 504']);
+
+// Use one deadline for redirects, backoff and body reads. Retry only the failed hop.
+async function request(url,deadline) {
+  const host=url.hostname;
+  for(let attempt=1;attempt<=3;attempt++) {
+    const remaining=deadline-performance.now();
+    if(remaining<1)throw Error(host+' download deadline exceeded');
+    const signal=AbortSignal.timeout(Math.min(20000,Math.floor(remaining)));
+    let retryAfter,reason;
+    try {
+      // Allow several DNS addresses within one attempt, with more time on slower networks.
+      const options={signal,autoSelectFamily:true,autoSelectFamilyAttemptTimeout:750*attempt};
+      const res=await new Promise((resolve,reject)=>require('node:https').get(url,options,resolve).once('error',reject));
+      if(res.statusCode===200) {
+        const chunks=[];
+        let size=0;
+        for await (const chunk of res) {
+          size+=chunk.length;
+          if(size>limit)throw new InvalidRelease('Release asset too large.');
+          chunks.push(chunk);
+        }
+        return Buffer.concat(chunks);
+      }
+      res.destroy();
+      if([301,302,303,307,308].includes(res.statusCode)&&res.headers.location) {
+        try {return new URL(res.headers.location,url);}
+        catch {throw new InvalidRelease('Unexpected release redirect.');}
+      }
+      reason='HTTP '+res.statusCode;
+      retryAfter=res.headers['retry-after'];
+    } catch(err) {
+      if(err instanceof InvalidRelease)throw err;
+      reason=signal.aborted?'ETIMEDOUT':err.code||'NETWORK_ERROR';
+    }
+    // Never print a signed asset URL, request headers or a raw transport error.
+    const detail=host+' '+reason+' (attempt '+attempt+'/3)';
+    if(!transient.has(reason)||attempt===3)throw Error(detail);
+    let wait=500*attempt;
+    if(retryAfter) {
+      const ms=/^\d+$/.test(retryAfter)?Number(retryAfter)*1000:Date.parse(retryAfter)-Date.now();
+      if(ms>wait)wait=ms;
+    }
+    if(wait>=deadline-performance.now())throw Error(detail+' exceeds download deadline');
+    console.error(detail+', retrying in '+wait+' ms');
+    await require('node:timers/promises').setTimeout(wait);
+  }
+}
 async function download(version) {
   const release='https://github.com/shaoXiang0325/research-ppt/releases/download/v'+version;
   const asset='research-ppt-local-'+version+'.tgz';
   const allowed=new Set(['github.com','release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com']);
   let url=new URL(release+'/'+asset);
-  const signal=AbortSignal.timeout(45000);
+  const deadline=performance.now()+60000;
   for(let i=0;i<5;i++) {
     if(url.protocol!=='https:' || url.username || url.password || url.port || !allowed.has(url.hostname))
       throw Error('Unexpected release redirect.');
-    const response=await fetch(url,{redirect:'manual',credentials:'omit',signal});
-    if(response.status!==200) {
-      await response.body?.cancel();
-      const next=response.headers.get('location');
-      if(![301,302,303,307,308].includes(response.status)||!next)throw Error('GitHub HTTP '+response.status);
-      url=new URL(next,url);
-      continue;
-    }
-    const chunks=[];
-    let size=0;
-    for await (const chunk of response.body) {
-      size+=chunk.byteLength;
-      if(size>limit)throw Error('Release asset too large.');
-      chunks.push(chunk);
-    }
-    return Buffer.concat(chunks);
+    const result=await request(url,deadline);
+    if(Buffer.isBuffer(result))return result;
+    url=result;
   }
   throw Error('Too many release redirects.');
 }

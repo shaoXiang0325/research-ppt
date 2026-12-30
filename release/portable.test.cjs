@@ -51,9 +51,12 @@ test('Portable skill works at arbitrary depth with only the pinned package',t=>{
 
 test('Only explicit setup retrieves a pinned GitHub release and checks it before installation',async t=>{
   const base=fs.realpathSync(fs.mkdtempSync(join(require('node:os').tmpdir(),'ppt-setup-')));
-  const env={...process.env}, saved=global.fetch;
+  const env={...process.env}, https=require('node:https'), saved=https.get;
+  const {Readable}=require('node:stream'),{EventEmitter}=require('node:events');
+  const reply=(statusCode,headers={},chunks=[])=>Object.assign(Readable.from(chunks),{statusCode,headers});
+  const fail=code=>Object.assign(Error('sensitive transport text'),{code});
   t.after(()=>{
-    global.fetch=saved;
+    https.get=saved;
     for(const key of ['RESEARCH_PPT_PACKAGE','npm_config_cache','npm_config_offline'])
       if(env[key]===undefined)delete process.env[key];else process.env[key]=env[key];
     fs.rmSync(base,{recursive:true,force:true});
@@ -66,36 +69,70 @@ test('Only explicit setup retrieves a pinned GitHub release and checks it before
   const pkgdir=(dir,mode)=>join(dir,mode,'node_modules','research-ppt-local');
   const run=(...args)=>setup(args,{version,archive,portable,pkgdir});
   const expected='https://github.com/shaoXiang0325/research-ppt/releases/download/v'+version+'/research-ppt-local-'+version+'.tgz';
-  let calls=0;
-  global.fetch=async(url,options)=>{
-    calls++;
-    assert.equal(url.href,expected);
-    assert.equal(options.redirect,'manual');
-    assert.equal(options.credentials,'omit');
-    return Response.redirect('https://example.org/asset');
+  const calls=[];
+  let respond;
+  https.get=(url,options,callback)=>{
+    assert.ok(options.signal instanceof AbortSignal);
+    assert.equal(options.autoSelectFamily,true);
+    assert.ok(options.autoSelectFamilyAttemptTimeout>0);
+    assert.equal(options.auth,undefined);
+    assert.equal(options.headers,undefined);
+    calls.push(url.href);
+    const emitter=new EventEmitter();
+    const response=respond(url,calls.length);
+    queueMicrotask(()=>response instanceof Error?emitter.emit('error',response):callback(response));
+    return emitter;
   };
   await assert.rejects(run('--offline'),/Missing local/);
   await assert.rejects(run(archive),/Missing local/);
-  assert.equal(calls,0);
-  await assert.rejects(run(),/Unexpected release redirect/);
-  assert.equal(calls,1);
-  global.fetch=async()=>new Response(null,{status:404});
-  await assert.rejects(run(),/HTTP 404/);
-  global.fetch=async()=>new Response(require('node:zlib').gzipSync('different package'));
+  assert.deepEqual(calls,[]);
+  for(const location of ['https://example.org/asset','http://github.com/asset','https://x:y@github.com/a',
+                         'https://github.com:8080/a','https://[invalid']) {
+    respond=()=>reply(302,{location});
+    await assert.rejects(run(),/Unexpected release redirect/);
+    assert.deepEqual(calls.splice(0),[expected]);
+  }
+  respond=()=>reply(302,{location:expected});
+  await assert.rejects(run(),/Too many release redirects/);
+  assert.equal(calls.splice(0).length,5);
+  for(const status of [401,403,404,429,503]) {
+    respond=()=>reply(status,{'retry-after':'120'});
+    await assert.rejects(run(),new RegExp('HTTP '+status));
+    assert.deepEqual(calls.splice(0),[expected]);
+  }
+  respond=()=>fail('CERT_HAS_EXPIRED');
+  await assert.rejects(run(),/CERT_HAS_EXPIRED/);
+  assert.deepEqual(calls.splice(0),[expected]);
+  respond=()=>reply(200,{},[require('node:zlib').gzipSync('different package')]);
   await assert.rejects(run(),/integrity/);
-  global.fetch=async()=>new Response(new Uint8Array(16*1024*1024+1));
+  assert.deepEqual(calls.splice(0),[expected]);
+  respond=()=>reply(200,{},[Buffer.alloc(16*1024*1024),Buffer.alloc(1)]);
   await assert.rejects(run(),/too large/);
+  assert.deepEqual(calls.splice(0),[expected]);
+  const target='https://release-assets.githubusercontent.com/asset?secret=do-not-log';
+  const redirect=()=>reply(302,{location:target});
+  respond=u=>u.href===expected?redirect():fail('ETIMEDOUT');
+  await assert.rejects(run(),err=>{
+    assert.match(err.message,/release-assets.*ETIMEDOUT.*3\/3/);
+    assert.doesNotMatch(err.message,/secret|sensitive/);
+    return true;
+  });
+  assert.deepEqual(calls.splice(0),[expected,target,target,target]);
   assert.ok(!fs.existsSync(portable));
   const bytes=fs.readFileSync(pack(base));
-  const target='https://release-assets.githubusercontent.com/asset';
-  global.fetch=async u=>{
-    if(u.href===expected)return Response.redirect(target);
-    assert.equal(u.href,target);
-    return new Response(bytes);
+  async function* interrupted(){yield Buffer.from('discard me');throw fail('ECONNRESET');}
+  respond=(u,n)=>{
+    if(n===1)return reply(503);
+    if(n===2)return redirect();
+    if(n===3)return fail('ETIMEDOUT');
+    if(n===4)return reply(200,{},interrupted());
+    return reply(200,{},[bytes]);
   };
   await run();
+  assert.deepEqual(calls.splice(0),[expected,expected,target,target,target]);
   assert.ok(fs.existsSync(join(pkgdir(portable,'basic'),'scripts','render.cjs')));
-  global.fetch=async()=>{throw Error('unnecessary network access');};
+  respond=()=>{throw Error('unnecessary network access');};
   await run();
   await run('--offline');
+  assert.deepEqual(calls,[]);
 });
