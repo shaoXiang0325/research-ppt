@@ -6,6 +6,7 @@ const layouts = {
   text: () => require('./composition.cjs').textPages,
   metric: () => require('./composition.cjs').metricPage,
   comparison: () => require('./composition.cjs').comparisonPage,
+  diagram: () => require('./diagram.cjs').diagramPage,
   steps: () => require('./composition.cjs').stepsPages,
   figure: () => require('./figures.cjs').figurePage,
   pair: () => require('./figures.cjs').pairPage,

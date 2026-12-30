@@ -3,7 +3,7 @@
 This private npm tarball is for local installation only. Do not publish it to a registry. Use Node.js 18.18 or later with npm. The package contains no install scripts. It runs without a Scholar checkout or browser.
 
 ```sh
-npm install -g ./research-ppt-local-1.2.0.tgz --include=optional --ignore-scripts --no-audit --no-fund
+npm install -g ./research-ppt-local-1.4.2.tgz --include=optional --ignore-scripts --no-audit --no-fund
 research-ppt --version
 research-ppt --doctor
 research-ppt talk.md talk.pptx --report report.json --project project.zip
@@ -16,7 +16,7 @@ Use the actual path of the tarball. Choose a user-writable npm prefix and includ
 The pure JavaScript libraries, including MathJax, are embedded. For the PNG fallback of editable equations npm must install the pinned optional Canvas package and the native binary for your operating system and CPU. Use `--offline` with a prepared npm cache on the target platform. Verify `optional.equations` in the doctor report before exporting equations. For offline installation without that cache, omit the native component explicitly.
 
 ```sh
-npm install -g ./research-ppt-local-1.2.0.tgz --omit=optional --offline --ignore-scripts --no-audit --no-fund
+npm install -g ./research-ppt-local-1.4.2.tgz --omit=optional --offline --ignore-scripts --no-audit --no-fund
 ```
 
 The tarball does not include Python, PyMuPDF, OCR engines, fonts, Office applications or Studio. Text, tables, charts and local image exports work independently of the native Canvas binding. PDF evidence review and preview rendering use separate local tools. Check `research-ppt --doctor` for availability.

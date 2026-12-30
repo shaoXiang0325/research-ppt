@@ -235,7 +235,20 @@ function draw(root, page, T) {
         fontWeight: a.bold ? 700 : 400,
         color: ink(a.color),
       });
-      el.textContent = a.value;
+      if (a.emphasis) {
+        // One inline row inside the vertically centered flex container.
+        const line = document.createElement('span'), name = document.createElement('strong');
+        name.textContent = a.emphasis.prefix;
+        name.style.color = ink(a.emphasis.color);
+        line.append(name, a.value.slice(name.textContent.length));
+        el.append(line);
+      } else el.textContent = a.value;
+    } else if (a.type === 'shape') {
+      el.style.backgroundColor = ink(a.color);
+      if (a.preset === 'ellipse') el.style.borderRadius = '50%';
+      if (a.preset === 'diamond') el.style.clipPath = 'polygon(50% 0,100% 50%,50% 100%,0 50%)';
+      if (a.preset === 'rightArrow')
+        el.style.clipPath = 'polygon(0 25%,calc(100% - 12px) 25%,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,calc(100% - 12px) 75%,0 75%)';
     } else if (a.type === 'image') {
       el.src = a.data;
       el.alt = a.alt;

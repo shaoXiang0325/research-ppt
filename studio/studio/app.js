@@ -25,6 +25,7 @@ const names = {
   chart: '图表',
   table: '表格',
   steps: '步骤',
+  diagram: '科研图解',
   figure: '单图',
   pair: '双图对照',
   comparison: '观点对照',
@@ -32,6 +33,9 @@ const names = {
   closing: '结论',
 };
 const layouts = {
+  'diagram-parallel': '对照图',
+  'diagram-flow': '流程图',
+  'diagram-example': '二值教学示意',
   'equation-figure': '图解公式',
   equation: '公式讲解',
   'cover-author': '作者与标题',
@@ -195,6 +199,7 @@ const warnMsg = (w) =>
     'unfinished-starter': '还有待填内容，请替换或删除。',
     'auto-paginated': '已自动分页，内容与来源保留。',
     'horizontal-for-long-labels': '分类名称较长，已改为横向条形图。',
+    'verbose-cover': '封面信息较多。可改用论文封面，将详情保存在备注里。',
     'low-image-resolution': '图片较小，放映时建议换用更高分辨率。',
     'split-cover-for-contrast': '为保证对比度，已将照片与文字分列。',
     'accent-adjusted-for-contrast': '强调色已调整，文字与背景对比度至少为 4.5∶1。',
@@ -217,6 +222,9 @@ function explain(msg) {
     ],
     [/finite number per category/, '每个分类都需要一个有效数值，请核对表格中的空格和数字。'],
     [/Slide count/, '分页后的页数与要求不符。请调整内容或在设计面板修改页数限制。'],
+    [/paper\.year|year separate/i, '请单独填写四位年份，会议或期刊名称中无需再写年份。'],
+    [/lead institution/i, '请只保留一家主要单位，其余单位可写在备注里。'],
+    [/paper cover|paper\./i, '封面只保留一行论文信息和一句可选提示。请精简名称，把其余内容放入备注。'],
     [/cover title|No room for title|Shorten the title/i, '标题过长，请缩短标题或将细节移到讲者备注。'],
     [
       /at the minimum size|dense|cannot place|too little space|shorten|no room|no readable/i,
@@ -568,6 +576,7 @@ function imageField(box, who, required = false) {
           delete page().locator;
           delete page().coverAsset;
           if (page().coverStyle === 'plate') delete page().coverStyle;
+          if (who.paper && who.coverStyle === 'columns') delete who.coverStyle;
           delete who.image;
           delete who.placement;
         })
@@ -576,7 +585,7 @@ function imageField(box, who, required = false) {
   box.append(row);
   if (who.image) {
     prop(box, who, 'alt', '图片说明', 2, '简述图像内容，供读屏与无障碍阅读使用');
-    if (who.type === 'cover' || who.type === 'closing')
+    if ((who.type === 'cover' && (!who.paper || who.imageUse === 'decorative')) || who.type === 'closing')
       select(
         box,
         '图片位置',
@@ -791,11 +800,37 @@ function content(box) {
   prop(box, a, 'title', '标题', 2);
   const opening = ['cover', 'section', 'closing'].includes(t);
   if (opening) {
-    prop(box, a, 'subtitle', '副标题', 2, '选填');
-    if (t !== 'section') {
-      prop(box, a, 'author', '作者或演讲者', 1, '选填');
-      imageField(box, a);
+    if (a.paper) {
+      const p = a.paper;
+      const layouts = {
+        auto: '自动 · 浅色',
+        center: a.image ? '居中 · 原图在下' : '居中 · 纯文字',
+        banner: '左对齐 · 通栏',
+        ...(a.image ? { columns: '左右 · 原图在右' } : {}),
+        classic: '经典 · 深色',
+      };
+      select(box, '论文封面', Object.hasOwn(layouts, a.coverStyle) ? a.coverStyle : 'auto',
+        layouts, v => optional(a, 'coverStyle', v === 'auto' ? null : v));
+      if (current()?.warnings?.includes('cover-layout-fallback'))
+        box.append(el('p', '所选布局放不下完整标题或原图，已自动调整。', 'extra'));
+      prop(box, p, 'name', '方法、模型或论文简称', 0, '选一个名称，无简称时用论文题名');
+      prop(box, p, 'institution', '主要单位', 0, '首要单位的常用简称');
+      prop(box, p, 'venue', '会议、期刊或预印本平台', 0, '如 ICLR，未核实可留空');
+      prop(box, p, 'year', '年份', 0, '如 2026');
+      prop(box, p, 'keyLine', '关键句（选填）', 1, '一句话，中文不超过 28 字');
+      box.append(el('p', '论文信息排成一行。完整署名、论文编号和实验数据放在备注或出处中。', 'extra'));
+    } else {
+      prop(box, a, 'subtitle', '副标题', 2, '选填');
+      if (t !== 'section') prop(box, a, 'author', '作者或演讲者', 1, '选填');
+      if (t === 'cover') box.append(btn('改用论文封面', () => change(() => {
+        optional(a, 'notes', [a.notes, a.subtitle, a.author].filter(Boolean).join('\n\n'));
+        delete a.subtitle;
+        delete a.author;
+        delete a.coverStyle;
+        a.paper = { name: '〔待填·方法或论文简称〕' };
+      })), el('p', '原副标题和署名会移到备注，可撤销。', 'extra'));
     }
+    if (t !== 'section') imageField(box, a);
   } else prop(box, a, 'summary', '引言', 2, '用一句话交代背景，选填');
   if (t === 'equation') {
     const source = s.assets.get(a.sourceCrop);
@@ -868,6 +903,13 @@ function content(box) {
   if (t === 'comparison') {
     blockFields(box, a.left, '左侧');
     blockFields(box, a.right, '右侧');
+  }
+  if (t === 'diagram') {
+    const { kind, rows } = a.diagram;
+    const labels = kind === 'flow' ? ['步骤', '操作说明']
+      : ['条件', kind === 'parallel' ? '操作' : '成功 + 与失败 -（各行等长）', '结果'];
+    rows.forEach((row, i) => row.forEach((v, j) =>
+      field(box, (i + 1) + ' · ' + labels[j], v, value => row[j] = value, { rows: 1 })));
   }
   if (t === 'steps') {
     a.steps.forEach((item, i) => {
@@ -1095,7 +1137,7 @@ function design(box) {
     { auto: '跟随整套设置', locked: '保持原始版式' },
     (v) => (a.locked = v === 'locked')
   );
-  if (a.type === 'cover' && plan.optimize && !a.locked && (!a.image || a.coverAsset)) {
+  if (a.type === 'cover' && !a.paper && plan.optimize && !a.locked && (!a.image || a.coverAsset)) {
     select(
       box,
       '封面构图',
@@ -1402,6 +1444,10 @@ const templates = {
   section: ['进入一个新问题', {}],
   text: ['段落自动换行或分页', { paragraphs: ['写下最重要的结论。', '用一段证据解释它。'] }],
   metric: ['用一个数字讲清变化', { value: '0%', label: '指标名称与统计范围' }],
+  diagram: [
+    '用对照图解释不同处理的结果',
+    { diagram: { kind: 'parallel', rows: [['原方案', '原先如何处理', '留下什么困难'], ['新方案', '改变了哪个操作', '解决了什么困难']] } },
+  ],
   steps: [
     '按顺序解释方法与过程',
     {

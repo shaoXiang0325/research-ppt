@@ -30,16 +30,19 @@ function fieldOf(item, slide, index) {
   return field;
 }
 
-// Emit an explicit run only for an unsupported glyph. The original Unicode
+// Split for fallback glyphs and emphasized names in one pass. The original Unicode
 // string is untouched. Breaks belong on the preceding run in PptxGenJS.
 function runs(item, choices) {
   const result = [];
+  let offset = 0;
   for (const [i, line] of item.lines.entries()) {
     let current;
     for (const c of line || ['']) {
       const fontFace = choices.get(c) || item.face;
-      if (!current || current.options.fontFace !== fontFace) {
-        current = { text: '', options: { fontFace } };
+      const color = offset < (item.emphasis?.prefix.length || 0) ? item.emphasis.color : undefined;
+      offset += c.length;
+      if (!current || current.options.fontFace !== fontFace || current.options.color !== color) {
+        current = { text: '', options: { fontFace, ...(color ? { color, bold: true } : {}) } };
         result.push(current);
       }
       current.text += c;
@@ -51,7 +54,11 @@ function runs(item, choices) {
 
 function diagnose(pages, plan, fonts) {
   // The browser uses the CSS font stack, not the CLI's local font reader.
-  if (!fonts.missingGlyph) return [];
+  if (!fonts.missingGlyph) {
+    for (const p of pages) for (const a of p.items)
+      if (a.emphasis) a.fontRuns = runs(a, new Map());
+    return [];
+  }
   const diagnostics = [];
   for (const p of pages) {
     const slide = plan.slides[p.sourceIndex];
@@ -83,7 +90,7 @@ function diagnose(pages, plan, fonts) {
           });
           if (fallback) replacements.set(char, fallback);
         }
-        if (replacements.size) a.fontRuns = runs(a, replacements);
+        if (replacements.size || a.emphasis) a.fontRuns = runs(a, replacements);
       };
       if (a.type === 'text') inspect(a.value, '', a.bold, true);
       if (a.type === 'table') {

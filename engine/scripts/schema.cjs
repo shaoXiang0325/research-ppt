@@ -101,13 +101,46 @@ function chartData(raw) {
   };
 }
 
+// A paper's identity is typography, not a second abstract. Raw author lists stay in the notes.
+function paperFields(raw) {
+  fields(raw, ['name', 'institution', 'venue', 'year', 'keyLine'], 'paper');
+  const p = {};
+  for (const [key, limit] of Object.entries({name:90, institution:36, venue:36, year:4, keyLine:100})) {
+    if (key !== 'name' && raw[key] === undefined) continue;
+    const v = key === 'year' && Number.isInteger(raw[key]) ? String(raw[key]) : raw[key];
+    const value = str(v, 'paper.' + key, limit);
+    if (/[\r\n;；]|https?:\/\/|\d\s*(?:[%％]|\/\s*\d)/i.test(value))
+      fail('Paper cover: move detailed results, links and extra sentences to notes.');
+    if (key !== 'keyLine' && /[。！？]|\d{4}\.\d{4,5}|10\.\d{4,}\//.test(value))
+      fail('Paper cover: use short bibliographic labels, no identifiers.');
+    p[key] = value.replace(/\s+/g, ' ');
+  }
+  if (/[,，、|]/.test(p.institution || '')) fail('Use one lead institution on the paper cover.');
+  if (p.year && !/^[12][0-9]{3}$/.test(p.year)) fail('Use a four-digit paper.year.');
+  if (/\b[12][0-9]{3}\b/.test(p.venue || '')) fail('Keep paper.year separate from venue.');
+  const line = p.keyLine || '';
+  if (/[。！？!?]\s*\S|\.\s+\S/.test(line) ||
+      line.replace(/\s/g, '').length > (/\p{Script=Han}/u.test(line) ? 28 : 80))
+    fail('Paper cover: keep one short key sentence or move it to notes.');
+  return p;
+}
+function paperLine(p, title) {
+  const normalize = s => s.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
+  const heading = normalize(title), label = normalize(p.name);
+  const repeated = heading === label ||
+    (heading.startsWith(label) && /^[ :，,、—–]/.test(heading.slice(label.length)));
+  const name = repeated ? '' : p.name;
+  return [name, p.institution, [p.venue, p.year].filter(Boolean).join(' ')].filter(Boolean).join('   ·   ');
+}
+
 const options = {
-  cover: ['coverStyle', 'coverAsset', 'subtitle', 'author', 'image', 'alt', 'placement'],
+  cover: ['paper', 'coverStyle', 'coverAsset', 'subtitle', 'author', 'image', 'alt', 'placement'],
   section: ['subtitle'],
   text: ['paragraphs'],
   closing: ['subtitle', 'image', 'alt', 'placement', 'author'],
   metric: ['value', 'label', 'body', 'image', 'alt'],
   comparison: ['left', 'right'],
+  diagram: ['diagram'],
   steps: ['steps'],
   table: ['rows', 'widths', 'align', 'highlightRow'],
   equation: [
@@ -186,6 +219,14 @@ function validateSlide(raw, { allowMissingSources = false } = {}) {
   if (raw.image !== undefined) Object.assign(s, noteImage(raw));
   if (raw.image === undefined && raw.alt !== undefined) fail('alt requires an image');
   if (t === 'cover') {
+    if (raw.paper !== undefined) {
+      if (raw.subtitle !== undefined || raw.author !== undefined)
+        fail('Paper cover: use paper.keyLine only. Move the author list and old subtitle to notes.');
+      s.paper = paperFields(raw.paper);
+      if (s.paper.keyLine && [s.title, s.paper.name].some(text =>
+          text.replace(/[\s。.!！?？]/g, '') === s.paper.keyLine.replace(/[\s。.!！?？]/g, '')))
+        fail('Paper cover: remove the repeated key sentence.');
+    }
     if (raw.coverStyle !== undefined)
       s.coverStyle = oneOf(
         raw.coverStyle,
@@ -245,6 +286,17 @@ function validateSlide(raw, { allowMissingSources = false } = {}) {
       s.label = str(raw.label, 'label', 140);
       s.body = opt(raw.body, 'body', 720);
       break;
+    case 'diagram': {
+      fields(raw.diagram, ['kind', 'rows'], 'diagram');
+      const kind = oneOf(raw.diagram.kind, ['parallel', 'flow', 'example'], 'diagram.kind');
+      const flow = kind === 'flow', cols = flow ? 2 : 3;
+      const rows = list(raw.diagram.rows, 'diagram.rows', flow ? 3 : 2, flow ? 4 : 3).map((row, i) =>
+        list(row, 'diagram row ' + (i + 1), cols, cols).map(v => str(v, 'diagram cell', 100)));
+      if (kind === 'example' && rows.some(row => !/^[+-]{2,12}$/.test(row[1]) || row[1].length !== rows[0][1].length))
+        fail('Example rows need equally many + or - marks (2–12).');
+      s.diagram = { kind, rows };
+      break;
+    }
     case 'steps':
       s.steps = list(raw.steps, 'steps', 2, 32).map((v, i) => block(v, 'steps[' + i + ']'));
       break;
@@ -355,6 +407,7 @@ function validate(plan, { allowMissingSources = false } = {}) {
 module.exports = {
   validate,
   validateSlide,
+  paperLine,
   known,
   options,
   fail,

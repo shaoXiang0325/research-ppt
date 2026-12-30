@@ -77,8 +77,8 @@ function pairScale(ctx, slide, page, photos, w, h) {
   );
   return shrink;
 }
-function chooseInset(ctx, slide, page, asset, stack, arrange) {
-  const m = ctx.theme.margin,
+function chooseInset(ctx, slide, page, asset, stack, arrange, paper = false) {
+  const m = paper ? 54 : ctx.theme.margin,
     screen = ctx.plan.screen || H;
   const original = displayScale(ctx, asset, { w: W - m - 580 - 44, h: H }, true);
   const landscape = asset.width / asset.height;
@@ -89,6 +89,7 @@ function chooseInset(ctx, slide, page, asset, stack, arrange) {
   // the actual projected width. The score penalizes weak title line breaks.
   function consider(width, height, under = false) {
     const zoom = Math.min(width / asset.width, height / asset.height, legible);
+    if (zoom <= 0) return;
     const w = asset.width * zoom,
       h = asset.height * zoom;
     if (candidates.some((c) => c.under === under && Math.abs(c.w - w) < 0.5)) return;
@@ -107,6 +108,7 @@ function chooseInset(ctx, slide, page, asset, stack, arrange) {
       10 * (layout.title.lines.length - 1) -
       5 * (layout.subtitle?.lines.length || 0) -
       rag * 18 -
+      (layout.weakBreak ? 15 : 0) -
       (under && landscape < 2.1 ? 16 : 0);
     candidates.push({ layout, w, h, textW, under, score, zoom });
   }
@@ -114,7 +116,25 @@ function chooseInset(ctx, slide, page, asset, stack, arrange) {
     consider(Math.min(free * 0.52, w), H - 2 * m);
   }
   for (const h of [256, 200, 148]) consider(free, h, true);
-  const choice = candidates.sort((a, b) => b.score - a.score)[0];
+  let pool = candidates;
+  if (paper) {
+    // Fit the complete panel in the space left by the actual title. The
+    // smaller candidates above still help longer headings and low-res images.
+    const full = stack(free, H - 2 * m, 74);
+    if (full) consider(free, H - 2 * m - full.h - 40, true);
+    const pin = slide.coverStyle;
+    const stacked = pin === 'center' || pin === 'banner' || (pin !== 'columns' && landscape >= 1.8);
+    // A wide sequence reduced to a narrow column loses its frame labels.
+    const rows = candidates.filter(c => c.under);
+    const columns = candidates.filter(c => !c.under && c.h >= 180);
+    const preferred = stacked ? rows : columns;
+    if (preferred.length) pool = preferred;
+    else {
+      if (rows.length) pool = rows;
+      if (['center', 'columns', 'banner'].includes(pin)) page.warnings.push('cover-layout-fallback');
+    }
+  }
+  const choice = pool.sort((a, b) => b.score - a.score)[0];
   if (!choice) return false;
   const { w, h, layout, textW, under, zoom } = choice;
   const mirror = slide.type === 'closing' && !under;
@@ -132,7 +152,7 @@ function chooseInset(ctx, slide, page, asset, stack, arrange) {
   const textX = mirror ? W - margin - width : margin;
   const textY = under ? (H - h - 40 - layout.h) / 2 : (H - layout.h) / 2;
   putImage(page, asset, slide.alt, box(artX, artY, w, h), 'contain', 'art');
-  arrange(page, layout, textX, textY, width);
+  arrange(page, layout, textX, textY, width, under);
   page.layout = slide.type + (under ? '-strip' : '-inset');
   recordSize(
     ctx,

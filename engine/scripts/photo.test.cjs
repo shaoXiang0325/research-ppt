@@ -220,3 +220,74 @@ test('Aspect and screen regression grid: 60 layout/size combinations at each of 
     }
   }
 });
+
+const paperCover = {
+  type: 'cover',
+  title: '开源推理模型能只在仿真里学会用真机吗？',
+  paper: { name: 'TraceNet', institution: 'MIT', venue: 'ICML', year: 2026 },
+  image: 'panel.png',
+  alt: 'Original panel',
+};
+test('A paper cover uses the available width of a panorama and preserves every frame', () => {
+  for (const theme of ['atlas', 'folio', 'orbit']) {
+    const plan = { theme, language: 'zh-CN', accent: theme === 'orbit' ? 'FFFFFE' : 'A31D39' };
+    const { pages, report } = scene([paperCover], plan, 2200, 660);
+    const p = pages[0], art = pics(p)[0];
+    assert.equal(p.background, 'FFFFFF');
+    assert.equal(p.layout, 'cover-strip');
+    assert.equal(report.pages[0].cover.alignment, 'center');
+    assert.equal(art.fit, 'contain');
+    assert.ok(art.w > 1000);
+    assert.ok(Math.abs(art.w / art.h - 2200 / 660) < 0.001);
+    assert.ok(Math.abs(art.x * 2 + art.w - 1280) < 0.1);
+    assert.deepEqual(p.items.find(a => a.role === 'title').lines,
+      ['开源推理模型', '能只在仿真里学会用真机吗？']);
+    const id = p.items.find(a => a.role === 'subtitle');
+    assert.equal(id.fontRuns[0].text, 'TraceNet');
+    assert.equal(id.fontRuns.map(a => a.text).join(''), id.value);
+    assert.ok(require('./style.cjs').contrast(id.emphasis.color, p.background) >= 4.5);
+    assert.equal(id.fontRuns[1].options.color, undefined);
+  }
+});
+test('A square or portrait sits beside the heading. Manual layouts never remove the picture', () => {
+  const slide = { ...paperCover, title: '只在仿真中训练，推理模型能操控真机吗？' };
+  const render = (coverStyle, w = 1200, h = 1200) =>
+    scene([{ ...slide, coverStyle }], { language: 'zh-CN' }, w, h).pages[0];
+  for (const h of [1200, 1850]) {
+    const p = render('auto', 1200, h);
+    const title = p.items.find(a => a.role === 'title');
+    assert.equal(p.layout, 'cover-inset');
+    assert.equal(title.align, 'left');
+    assert.ok(title.x + title.w < pics(p)[0].x);
+    assert.equal(title.lines[0], '只在仿真中训练，');
+  }
+  assert.equal(render('center').layout, 'cover-strip');
+  const wide = render('banner', 2240, 350);
+  assert.equal(wide.items.find(a => a.role === 'title').align, 'left');
+  const fallback = render('columns', 2240, 350);
+  assert.equal(fallback.layout, 'cover-strip');
+  assert.ok(fallback.warnings.includes('cover-layout-fallback'));
+  for (const p of [wide, fallback, render('classic')]) {
+    assert.equal(pics(p).length, 1);
+    assert.equal(pics(p)[0].fit, 'contain');
+  }
+});
+test('A dark cover is opt-in. The body theme, explicit breaks and image-free slide are preserved', () => {
+  const { image, alt, ...intro } = paperCover;
+  const title = '研究问题\n如何评估迁移？';
+  const introPage = { ...intro, title };
+  const body = { type: 'text', title: '方法', paragraphs: ['对照实验'], sources: ['Source'] };
+  const run = coverStyle => scene([{ ...introPage, coverStyle }, body],
+    { theme: 'orbit', language: 'zh-CN' });
+  const light = run('auto'), dark = run('classic');
+  assert.equal(light.report.pages[0].cover.tone, 'light');
+  assert.equal(dark.report.pages[0].cover.tone, 'dark');
+  assert.equal(dark.pages[0].background, dark.theme.dark);
+  assert.equal(light.pages[1].background, light.theme.paper);
+  assert.deepEqual(light.pages[1].items, dark.pages[1].items);
+  for (const deck of [light, dark]) {
+    const p = deck.pages[0];
+    assert.equal(pics(p).length, 0);
+    assert.equal(p.items.find(a => a.role === 'title').value, title);
+  }
+});

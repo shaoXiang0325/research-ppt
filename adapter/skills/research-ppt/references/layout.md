@@ -1,7 +1,7 @@
 # Layout and PDF review
 
 - For new decks enable `optimize` unless the user requests fixed layouts. Choose `screen` for the venue (720 by default, 1080 or 2160). Preserve locked layouts, original evidence images and supplied artwork.
-- Use `coverStyle: auto` unless a layout is specified. For a Chinese cover, consider a short model name and a clear question. Check line count, source panel and subfigure.
+- Use the structured `paper` cover for journal clubs. Verify that the title takes at most two lines and the paper name, lead institution and venue with year fit on one line. Omit `keyLine` unless a single short sentence adds context. Shorten wording before reducing type. Check the source panel and subfigure. Leave `coverStyle` on `auto` for a light cover. Let the engine place wide panels below the title and portrait images beside it. For a requested layout see `$ENGINE/references/format.md` under Paper covers. Use `classic` for an explicitly requested dark paper cover. Check `cover-layout-fallback` in the report.
 - For key equations, compare the editable `equation` object against the original, including subscripts, units, signs and all `formula.flow` continuations. Keep the original crop when OCR is uncertain.
 
 ### PDF workflow

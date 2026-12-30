@@ -25,6 +25,10 @@ The CLI accepts UTF-8 JSON and a small Markdown subset. JSON is the canonical ed
 }
 ```
 
+## Editable diagrams (1.4+)
+
+Use `type: "diagram"`, a short `summary` and a `diagram` object with `kind` and `rows`. See the [three supported forms](story.md#visual-journal-club-default-for-the-skill). Connectors, example marks and text remain editable in PowerPoint. Binary teaching examples always carry a visible key.
+
 ## Document options
 
 | Field | Value |
@@ -49,7 +53,7 @@ Each content slide supports an optional `summary` below the title and `caption` 
 
 | Type | Required beyond common fields | Optional |
 | --- | --- | --- |
-| `cover` | — | `subtitle`, `author`, `image` with `alt`, `placement` |
+| `cover` | — | `paper` for a paper talk or `subtitle` and `author` for a generic cover. Both allow `coverStyle`, `image` with `alt` and `placement`. |
 | `section` | — | `subtitle` |
 | `text` | `paragraphs`, 1–80 strings | First paragraph is emphasized. Dense prose can span pages. |
 | `metric` | `value` and `label` strings | `body`, `image` with `alt` |
@@ -60,6 +64,24 @@ Each content slide supports an optional `summary` below the title and `caption` 
 | `table` | `rows` with 2–14 columns and one header plus 1–200 body rows | `widths`, `align`, `highlightRow` |
 | `chart` | `chart` object below | `insight` with `heading` and `body` for a short interpretation |
 | `closing` | — | `subtitle`, `author`, `image` with `alt`, `placement` |
+
+### Paper covers
+
+A paper cover uses a short `title` (one or two lines) and a `paper` object. See the [example](story.md#paper-identity). Required `name` is one method, model or paper name (up to 90 characters). `institution` and `venue` are optional short labels (up to 36 characters each). Give the four-digit `year` separately. The renderer joins available labels on one line, skipping a name already used as the heading. Use concise verified names that fit the available width. A single optional `paper.keyLine` fits beneath this line, up to 28 non-space characters for Chinese or 80 for English. Put the byline, identifiers and experiment details in `notes` or `sources`. A scientific image is fitted in full.
+
+Leave `coverStyle` unset or use `auto` to get a light paper cover. A short method name takes the theme accent. Body slides retain the chosen theme, even in a dark deck.
+
+| First slide setting | Effect on a structured paper cover |
+| --- | --- |
+| `auto` | Fit a wide image under the centered title, or place a tall or square image on the right. Center the text if there is no image. |
+| `center` | Center the title above any image. |
+| `banner` | Align the title and credit line to the left above any image. |
+| `columns` | Prefer a left title and right image. A narrow strip or crowded title triggers a stacked layout and `cover-layout-fallback`. |
+| `classic` | Restore the 1.4.1 dark paper cover. |
+
+Inspect `pages[0].layout` and `pages[0].cover` in the report to see the chosen arrangement, tone, alignment and line counts. In Studio, select the first slide and change **论文封面**. A deliberately full-bleed photograph requires both `imageUse: "decorative"` and `placement: "full"` on a structured paper cover.
+
+### Image assets
 
 Serve evidence as local PNG or JPEG files inside the plan directory or its subfolders. File paths use forward slashes. Give all images meaningful alternative descriptions. Use images up to 24 MiB each, 45 megapixels and 160 MiB combined. Normalize EXIF rotation before use. Scientific figures are fitted without cropping. For a photographic cover, `placement` can be `auto`, `split` or `full`. A full image uses a center crop, and low contrast triggers a split layout even with `full`.
 

@@ -98,6 +98,15 @@ async function generate({ input, output, options, fonts, overrides }, { log, war
         warn('Automatic proof unavailable: ' + e.message);
       }
     }
+    if (options.narrative) {
+      const result = require('./audience.cjs').inspect(deck, options.narrative, options.paper);
+      report.narrative = result;
+      if (result.errors.length) {
+        saveReport();
+        throw Error(result.errors.join('\n'));
+      }
+      log('Story structure checked. Review the audience questions in the report.');
+    }
     if (options.project) {
       const project = await require('./project.cjs').projectArchive(finalPlan, images);
       writeNew(options.project, project);

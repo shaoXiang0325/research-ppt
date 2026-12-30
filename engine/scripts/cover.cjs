@@ -16,10 +16,9 @@ function questionCover(ctx, s) {
   const match = /^([A-Za-z][A-Za-z0-9.+-]{1,17})[ \t]+([\p{Script=Han}][^\n]{4,}[？?])$/u.exec(s.title);
   if (!match) return;
   const [, name, question] = match;
-  const { type, theme: T, bodyMin } = ctx,
-    folio = T.key === 'folio',
-    orbit = T.key === 'orbit';
-  const p = pageShell(ctx, s, 'cover-question', orbit ? T.dark : T.paper);
+  const { type, bodyMin } = ctx, folio = ctx.theme.key === 'folio';
+  const T = require('./style.cjs').coverPalette(ctx.theme);
+  const p = pageShell(ctx, s, 'cover-question', T.base);
   const boost = ctx.visual?.boost || 0;
   const margin = folio ? 80 : 90,
     w = W - 2 * margin;
@@ -42,9 +41,9 @@ function questionCover(ctx, s) {
     pushText(p, role, margin, y, w, shape, color, align);
     y += shape.h;
   };
-  draw('cover-subject', subject, orbit ? T.bright : T.accent);
+  draw('cover-subject', subject, T.accent);
   y += 14;
-  draw('title', title, orbit ? T.onDark : T.ink);
+  draw('title', title, T.ink);
   if (sub) {
     y += 27;
     draw('subtitle', sub, T.text);

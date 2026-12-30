@@ -123,3 +123,25 @@ class ClaimTests(TestCase):
             with self.assertRaisesRegex(ValueError,'260'):review(p,data,max_body=261)
             main(cmd[:3]+['--max-body','76'])
             self.assertEqual(json.loads(plan.read_text(encoding='utf-8'))['slides'][2]['paragraphs'],['文'*76])
+
+    def test_bound_zero_success(self):
+        src = ['The final model succeeds in 18 of 30 trials, whereas the base model succeeds in none.']
+        for text in ['基座模型 0/30，最终模型 18/30', 'Base model 0/30', '基座 ０／３０']:
+            errors, review, _ = self.check(src, text)
+            self.assertEqual(errors, [])
+            self.assertIn('0/30 at 0', str(review))
+        for text in ['最终模型 0/30', '基座 18/30', '基座 0/18', '基座 0/30，耗时0秒',
+                     '基座失败 0/30', '基座 0%', '模型A 0/30']:
+            with self.subTest(text=text):
+                self.assertTrue(self.check(src, text)[0])
+        self.assertFalse(self.check(['基座模型在30次试验中无一成功。'], 'Base model 0/30')[0])
+        self.assertFalse(self.check(['The final model succeeds in 18 of 30 trials, the base model in none.'],
+                                    '基座 0/30')[0])
+
+    def test_do_not_infer_zero_from_irrelevant_or_uncertain_evidence(self):
+        for source in ['None of the 30 trials used real data.', 'The base model had no failures in 30 trials.',
+                       '30 trials took place. The base model succeeds in none.',
+                       'It is not true that the base model succeeds in none of 30 trials.',
+                       '基座模型在30次试验中没有失败。']:
+            with self.subTest(source=source):
+                self.assertTrue(self.check([source], '基座 0/30')[0])

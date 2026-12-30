@@ -82,6 +82,17 @@ function mix(a, b, k) {
     .join('')
     .toUpperCase();
 }
+// A white canvas absorbs the margins already present in most paper figures.
+// Recheck against the cover itself: orbit's bright text is meant for dark slides.
+function coverPalette(theme, image) {
+  const base = image ? 'FFFFFF' : theme.key === 'folio' ? 'FCFAF5' : 'FAFBFC';
+  const ink = theme.key === 'folio' ? '27251F' : '151F2D';
+  const hue = theme.requestedAccent || theme.accent;
+  let accent = hue;
+  for (let step = 1; step <= 10 && contrast(accent, base) < 4.5; step++)
+    accent = mix(hue, ink, step / 10);
+  return { base, ink, accent, text: '364455', muted: '525D6B' };
+}
 function chooseTheme(name, accent) {
   if (!Object.hasOwn(themes, name)) throw Error('Unknown theme. Choose atlas, folio or orbit.');
   const t = { ...themes[name], plot: [...themes[name].plot], key: name };
@@ -125,4 +136,4 @@ function imageContrast(asset, box, fg, bg) {
   contrasts.sort((a, b) => a - b);
   return +(contrasts[Math.floor(0.03 * contrasts.length)] || 0).toFixed(2);
 }
-module.exports = { themes, contrast, mix, chooseTheme, imageContrast };
+module.exports = { themes, contrast, mix, chooseTheme, coverPalette, imageContrast };

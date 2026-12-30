@@ -1,6 +1,6 @@
 'use strict';
 const { W, H, box, pushText, putImage, pageShell } = require('./frame.cjs');
-const { contrast } = require('./style.cjs');
+const { contrast, coverPalette } = require('./style.cjs');
 function choose(ctx, s, name, question) {
   const key = s.coverStyle || 'auto';
   if (key !== 'auto') return key;
@@ -42,17 +42,11 @@ function compose(ctx, s, classic) {
     T = ctx.theme,
     t = ctx.type,
     k = choose(ctx, s, name, question);
-  const lit = T.key === 'folio',
-    noct = T.key === 'orbit';
+  const lit = T.key === 'folio';
   const boost = ctx.visual?.boost || 0;
   const retry = () => classic(ctx, { ...s, image: undefined });
   if (k === 'classic') return retry();
-  const dark = k === 'columns' ? !noct : k === 'banner' ? T.key !== 'folio' : noct;
-  const base = dark ? T.dark : lit ? T.paper : noct ? 'F0F5F5' : T.paper;
-  const ink = dark ? T.onDark : noct ? '0C2434' : T.ink;
-  const highlight = dark ? T.bright : noct ? '006959' : T.accent;
-  const sub = dark ? T.onDark : noct ? '253B48' : T.text;
-  const light = dark ? (noct ? 'B2C4D0' : 'CCD8E2') : noct ? '49616F' : T.muted;
+  const { base, ink, accent: highlight, text: sub, muted: light } = coverPalette(T, s.image);
   const page = pageShell(ctx, s, 'cover-' + k, base);
   page.fullTitle = s.title;
   const head = { bold: true, face: t.heading, leading: 1.16, balance: true };

@@ -1,55 +1,106 @@
 'use strict';
 const { W, H, active, box, pushText, putImage, frame, pageShell, makeGroups } = require('./frame.cjs');
-const { imageContrast } = require('./style.cjs');
-const { fail } = require('./schema.cjs');
+const { imageContrast, coverPalette } = require('./style.cjs');
+const { fail, paperLine } = require('./schema.cjs');
+
+// A question can have a natural pause even without a comma. Leave explicit
+// line breaks and short modifiers alone. Keep the classical punctuation rules.
+function coverBreaks(title, light) {
+  if (title.includes('\n')) return [];
+  const half = title.length / 2;
+  function nearby(terms, after) {
+    return Array.from(title.matchAll(terms), m => m.index + after)
+      .filter(i => Math.abs(i - half) <= half * 0.4)
+      .sort((a, b) => Math.abs(a - half) - Math.abs(b - half));
+  }
+  const clauses = nearby(/[，：。？！]/gu, 1);
+  if (clauses.length || !light) return clauses;
+  return nearby(/(?:能(?=否|够|只|在|用|把|从|将|让|不能)|是否|如何|为什么|为何|可以|只能|可否)/gu, 0);
+}
 
 function titlePage(ctx, s) {
   const { type, theme: T, images } = ctx;
-  const cover = s.type === 'cover' && ctx.plan.optimize && ctx.zh && !s.locked &&
+  const paper = s.paper;
+  const cover = !paper && s.type === 'cover' && ctx.plan.optimize && ctx.zh && !s.locked &&
     require('./front_layout.cjs').compose(ctx, s, require('./cover.cjs').questionCover);
   if (cover) return [cover];
   const asset = s.image ? images(s.image) : null;
   const closing = s.type === 'closing',
     section = s.type === 'section';
   const m = T.margin;
-  const base = section ? T.light : T.dark;
-  const fg = section ? T.ink : T.onDark;
+  // Only an explicitly decorative photo can fill a paper cover.
+  const decorative = s.imageUse === 'decorative';
+  const backdrop = asset && s.placement !== 'split' &&
+    (paper ? decorative && s.placement === 'full' : decorative || !active(ctx, s));
+  const light = s.type === 'cover' && s.coverStyle !== 'classic' && !backdrop;
+  const palette = light && coverPalette(T, asset);
+  const base = light ? palette.base : section ? T.light : T.dark;
+  const fg = light ? palette.ink : section ? T.ink : T.onDark;
+  const modern = light && !!paper;
+  const cuts = paper && ctx.zh ? coverBreaks(s.title, light) : [];
   const p = pageShell(ctx, s, s.type, base);
+  if (paper) p.coverTone = light ? 'light' : 'dark';
+  const identity = paper ? paperLine(paper, s.title) : s.subtitle;
+  const extra = paper ? paper.keyLine : s.author;
+  const after = paper ? 13 : 34;
+  const labelGap = modern ? 25 : 22;
   function stack(width, limit, max = 86) {
-    const byline = s.author ? type.fit(s.author, width, 64, 21, 18, { maxLines: 2 }) : undefined;
-    const subtitle = s.subtitle
-      ? type.fit(s.subtitle, width, 148, Math.max(32, ctx.bodyMin), ctx.bodyMin, {
-          maxLines: 3,
+    const byline = !extra ? undefined : paper
+      ? type.fit(extra, width, 65, Math.max(29, ctx.bodyMin), ctx.bodyMin, { maxLines: 1 })
+      : type.fit(extra, width, 64, 21, 18, { maxLines: 2 });
+    const subtitle = identity
+      ? type.fit(identity, width, 148, Math.max(paper && !light ? 36 : 32, ctx.bodyMin), ctx.bodyMin, {
+          maxLines: paper ? 1 : 3,
+          bold: !!modern, // Reserve enough room for the emphasized method name.
           balance: true,
         })
       : undefined;
-    if ((s.author && !byline) || (s.subtitle && !subtitle)) return null;
-    const off = (s.subtitle ? subtitle.h + 22 : 0) + (s.author ? byline.h + 34 : 0);
-    const title = type.fit(
+    if ((extra && !byline) || (identity && !subtitle)) return null;
+    const off = (identity ? subtitle.h + labelGap : 0) + (extra ? byline.h + after : 0);
+    const heading = { face: type.heading, bold: true, leading: modern ? 1.16 : 1.2, balance: true, maxLines: paper ? 2 : 4 };
+    let title = type.fit(
       s.title,
       width,
       limit - off,
       section ? 68 : closing && !active(ctx, s) ? 70 : max,
       section ? 45 : 55,
-      { face: type.heading, bold: true, leading: 1.2, balance: true, maxLines: 4 }
+      heading
     );
     if (!title) return null;
-    return { title, subtitle, byline, h: title.h + off };
+    // Prefer a clause boundary when it fits without a large reduction in type size.
+    if (title.lines.length === 2) {
+      for (const i of cuts) {
+        const split = s.title.slice(0, i) + '\n' + s.title.slice(i);
+        const fit = type.fit(split, width, limit - off, title.size, Math.max(55, Math.ceil(title.size * 0.82)), heading);
+        if (fit) { title = fit; break; }
+      }
+    }
+    const weakBreak = modern && title.lines.length === 2 && cuts.length > 0 &&
+      !cuts.includes(title.lines[0].length);
+    return { title, subtitle, byline, h: title.h + off, weakBreak };
   }
-  function arrange(dst, layout, x, y, w) {
-    pushText(dst, 'title', x, y, w, layout.title, fg);
+  function arrange(dst, layout, x, y, w, under = false) {
+    const align = modern && (under || !asset) && s.coverStyle !== 'banner' ? 'center' : 'left';
+    pushText(dst, 'title', x, y, w, layout.title, fg, align);
     y += layout.title.h;
-    if (s.subtitle) {
-      y += 22;
-      pushText(dst, 'subtitle', x, y, w, layout.subtitle, section ? T.text : T.bright);
+    if (identity) {
+      y += labelGap;
+      const color = light ? (paper ? palette.muted : palette.accent) : section ? T.text : T.bright;
+      const item = pushText(dst, 'subtitle', x, y, w, layout.subtitle, color, align);
+      if (modern) {
+        item.bold = false;
+        const name = paper.name;
+        if (name.length <= 24 && (identity === name || identity.startsWith(name + '   ·   ')))
+          item.emphasis = { prefix: name, color: palette.accent };
+      }
       y += layout.subtitle.h;
     }
-    if (s.author) pushText(dst, 'byline', x, y + 34, w, layout.byline, fg);
+    if (extra) pushText(dst, paper ? 'keyline' : 'byline', x, y + after, w, layout.byline, light ? palette.text : fg, align);
   }
   const firstTryPhoto =
     !active(ctx, s) ||
     (asset && s.imageUse === 'decorative' && require('./photo.cjs').displayScale(ctx, asset, { w: W, h: H }, true) <= 1 / 0.85);
-  if (asset && s.placement !== 'split' && firstTryPhoto) {
+  if (backdrop && firstTryPhoto) {
     // Try a few reading positions on an unaltered photo. Busy images get a split cover.
     for (const option of [
       { w: W - 2 * m, f: 0.24 },
@@ -84,8 +135,9 @@ function titlePage(ctx, s) {
     }
     p.warnings.push('split-cover-for-contrast');
   }
-  if (asset && active(ctx, s)) {
-    if (!require('./photo.cjs').chooseInset(ctx, s, p, asset, stack, arrange)) {
+  if (asset && (paper || active(ctx, s))) {
+    if (!require('./photo.cjs').chooseInset(ctx, s, p, asset, stack, arrange, modern)) {
+      if (paper) fail('Paper cover: shorten title, name or institution so the subtitle fits one line beside the image.');
       fail('Shorten the title or subtitle so the entire source image fits.');
     }
     return [p];
@@ -101,6 +153,7 @@ function titlePage(ctx, s) {
   }
   const w = W - 2 * m;
   const layout = stack(w, H - 2 * m, ctx.theme.key === 'folio' ? 88 : 84);
+  if (!layout && paper) fail('Paper cover: use a shorter title or name. Keep metadata and key sentence to one line each.');
   if (!layout) fail('Cover title and subtitle are too long. Keep one main idea on the cover.');
   const y = (H - layout.h) * (section ? 0.46 : T.key === 'folio' ? 0.55 : 0.47);
   arrange(p, layout, m, y, w);

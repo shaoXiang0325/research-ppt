@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
-const version = '1.2.0';
+const version = '1.4.2';
 const skill = path.dirname(__dirname);
 const home = os.homedir();
 const base = path.resolve(skill,'../../..');

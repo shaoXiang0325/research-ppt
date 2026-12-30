@@ -9,4 +9,7 @@ The following files document dependencies bundled into the release.
 - [Studio notices](studio/THIRD-PARTY-NOTICES.txt) and the notices embedded in the built HTML cover the editor.
 - Optional native Canvas packages are installed separately through npm. The operating system, Python, PyMuPDF, Pillow, LibreOffice, Poppler and OCR tools are external dependencies.
 
-The example uses reported results from O. Ronneberger, P. Fischer and T. Brox, [U-Net: Convolutional Networks for Biomedical Image Segmentation](https://arxiv.org/abs/1505.04597), 2015. The paper, original figures, local projects and user prompts are excluded from the release.
+## Research examples
+
+- The U-Net example uses results reported by O. Ronneberger, P. Fischer and T. Brox in [U-Net: Convolutional Networks for Biomedical Image Segmentation](https://arxiv.org/abs/1505.04597), 2015.
+- The Chinese PEAR talk discusses Jiaming Tang, Zhuoyang Zhang, Junxian Guo et al., [Training Reasoning Models in Simulation to Natively Use Real Robots](https://arxiv.org/abs/2611.18562v2), arXiv:2611.18562v2, 2026. Slides 3, 7, 8 and 9 reproduce Figures 2, 3, 4 and 7, respectively. The talk is an independent reading of the paper, generated with Claude Opus 5.5 and Research PPT 1.4.2. The authors did not produce this presentation. The original figures remain the work of their respective creators and are outside the software's MIT license.

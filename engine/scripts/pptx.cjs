@@ -98,6 +98,9 @@ function draw(slide, a, deck, types, index) {
     objectName: a.role === 'title' ? 'Title' : a.role + ' ' + index,
   };
   switch (a.type) {
+    case 'shape':
+      slide.addShape(a.preset, { ...pos, fill: { color: a.color }, line: { transparency: 100 } });
+      break;
     case 'text':
       slide.addText(a.fontRuns || a.value, {
         ...pos,
@@ -240,7 +243,7 @@ async function packageCheck(archive, deck) {
       image: '<p:pic>',
       text: '<p:sp>',
     })) {
-      const want = page.items.filter((e) => e.type === type).length;
+      const want = page.items.filter((e) => e.type === type || (type === 'text' && e.type === 'shape')).length;
       if (xml.split(tag).length - 1 !== want) throw Error('Missing ' + type + ' on page ' + (i + 1));
     }
     // Count logical objects before wrapping a native equation and its fallback.

@@ -121,7 +121,8 @@ function createStarter(key, title, minutes) {
     theme: p.theme,
     density: p.density,
     minutes: minutes ?? p.minutes,
-    slides: [{ type: 'cover', title: title || p.name, subtitle: p.name }, ...p.pages()],
+    slides: [{ type: 'cover', title: title || p.name,
+      ...(key === 'paper' ? { paper: { name: slot('方法或论文简称') } } : { subtitle: p.name }) }, ...p.pages()],
   };
 }
 module.exports = { starters, createStarter };

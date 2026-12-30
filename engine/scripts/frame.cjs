@@ -175,7 +175,7 @@ function finish(ctx, page, i, total) {
         a.role !== 'title'
       )
         fail('Body text below the minimum');
-      if (!page.photo && contrast(a.color, page.background) < 4.49)
+      if (!page.photo && [a.color, a.emphasis?.color].some(c => c && contrast(c, page.background) < 4.49))
         fail('Insufficient text contrast in ' + a.role);
     }
   }

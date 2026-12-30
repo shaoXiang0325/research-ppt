@@ -339,6 +339,8 @@ test("All page kinds use readable text across themes and densities", () => {
       sources: src,
     },
     steps,
+    { type: "diagram", title: "两种方式", sources: src,
+      diagram: {kind: "parallel", rows: [["方案甲","局部","快"],["方案乙","全局","慢"]]} },
     {
       type: "equation",
       title: "Projection",

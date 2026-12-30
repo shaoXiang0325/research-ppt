@@ -42,6 +42,8 @@ function compilePlan(input, { fonts, images, editing = false, equations = new Ma
           : fn(c, s);
       result.forEach((p, i) => {
         if (incomplete) p.warnings.push('unfinished-starter');
+        if (s.type === 'cover' && !s.paper && p.items.some(a => a.role === 'subtitle' && a.lines.length > 1))
+          p.warnings.push('verbose-cover');
         if (missing) p.warnings.push('source-required');
         p.sourceIndex = index;
         p.part = i + 1;
@@ -142,6 +144,12 @@ function compilePlan(input, { fonts, images, editing = false, equations = new Ma
                 .filter((a) => ['cover-subject', 'title'].includes(a.role))
                 .reduce((n, a) => n + a.lines.length, 0),
               split: !!p.fullTitle,
+              ...(plan.slides[p.sourceIndex].paper ? {
+                tone: p.coverTone,
+                alignment: p.items.find(a => a.role === 'title')?.align,
+                identityLines: p.items.find(a => a.role === 'subtitle')?.lines.length || 0,
+                keyLines: p.items.find(a => a.role === 'keyline')?.lines.length || 0,
+              } : {}),
             }
           : undefined,
       minBodyPt: p.minBodyPt,

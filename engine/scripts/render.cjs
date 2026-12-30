@@ -10,7 +10,8 @@ const usage = [
   command + ' INPUT.json|INPUT.md OUTPUT.pptx [options]',
   command + ' INPUT.json|INPUT.md --check [options]',
   command + ' --doctor',
-  command + ' --evidence PAPER.pdf evidence.json',
+  command + ' --evidence PAPER.pdf evidence.json [--pages 2,5,7]',
+  command + ' --plan PAPER.pdf logic.json draft.json [--visual]',
   command + ' --story PAPER.pdf draft.json talk.json [--max-body N] [--audit NEW.json]',
   '',
   '--theme atlas|folio|orbit       --accent HEX      --density standard|talk',
@@ -23,6 +24,7 @@ const usage = [
   '--paper PDF                    audit source_pack crops, re-extract and fit figure details',
   '--source-pdf PDF               optional local edition for verified photo panels, requires --paper',
   "--expand-figures               allow detail pages beyond a plan's exact count (maxSlides still applies)",
+  '--narrative AUDIT.json         verify planned cues, transitions and timing after layout',
   '--strict                       fail on missing fonts, unsupported glyphs or time warnings',
   'Existing outputs are never replaced.',
 ].join('\n');
@@ -59,7 +61,7 @@ function parseArgs(args) {
     }
     if (
       !Object.hasOwn(fields, a) &&
-      !['--report', '--preview', '--font-file', '--project', '--paper', '--source-pdf'].includes(a)
+      !['--report', '--preview', '--font-file', '--project', '--paper', '--source-pdf', '--narrative'].includes(a)
     )
       throw Error('Unknown option ' + a + '\n' + usage);
     if (k + 1 >= args.length || args[k + 1].startsWith('--')) throw Error('Missing value for ' + a);
@@ -147,10 +149,13 @@ async function run(args) {
   if (args.length === 1 && ['-h', '--help'].includes(args[0])) return console.log(usage);
   if (args.length === 1 && args[0] === '--doctor') return doctor();
   if (args.length === 1 && args[0] === '--version') return console.log(version);
-  if (args[0] === '--evidence' || args[0] === '--story') {
-    if (args[0] === '--story' ? ![4,6,8].includes(args.length) : args.length !== 3) throw Error(usage);
+  if (['--evidence', '--story', '--plan'].includes(args[0])) {
+    const sizes = { '--story': [4,6,8], '--plan': [4,5], '--evidence': [3,5] };
+    const flagsOK = args[0] === '--plan' ? args[4] === '--visual' : args[3] === '--pages';
+    if (!sizes[args[0]].includes(args.length) || (args.length === 5 && !flagsOK))
+      throw Error(usage);
     const { runPython, failure } = require('./local-tools.cjs');
-    const r = runPython('story', args.slice(1), {timeout: 120000});
+    const r = runPython('story', args[0] === '--plan' ? args : args.slice(1), {timeout: 120000});
     if (r.status !== 0) throw Error(failure(r));
     return console.log(r.stdout.trim());
   }

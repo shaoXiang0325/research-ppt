@@ -1,7 +1,7 @@
 {
   "name": "scholar-ppt-studio",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.4.2",
   "scripts": {
     "build": "node studio/build.cjs",
     "test": "node studio/build.cjs && node --test studio/editor.test.cjs",

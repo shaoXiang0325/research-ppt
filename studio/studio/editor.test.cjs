@@ -388,6 +388,12 @@ test('Guided starters create editable, unsourced drafts with the selected timing
       'starter ' + name
     );
     assert.equal($('export').disabled, true);
+    if (name === '论文精读') {
+      const input = $('inspector').querySelector('input[data-prompt]');
+      assert.ok(input);
+      type(input, 'Vision');
+      await until(() => $('stage').textContent.includes('Vision'), 'paper identity');
+    }
     assert.equal(doc.querySelectorAll('.thumb[data-incomplete]').length, count - 1);
     $('check').click();
     clickText($('inspector'), '前往问题内容');
@@ -478,4 +484,78 @@ test('Numbered formulas reopened from a version 2 ZIP keep all native Office siz
     return math[0];
   };
   assert.equal(await native(await downloads[0].blob.arrayBuffer()), await native(bytes));
+});
+
+test('Editable diagram fields and native marks survive Studio export',async t=>{
+  const { $,type,clickText,downloads }=await start(t);
+  $('add').click();
+  clickText($('modalcontent'),'科研图解');
+  type($('sources'),'Section 3');
+  const cell=[...$('inspector').querySelectorAll('textarea')].find(a=>a.value==='原方案');
+  type(cell,'短窗口');
+  await until(()=>$('stage').textContent.includes('短窗口'),'diagram preview');
+  assert.ok($('stage').querySelector('.shape'));
+  $('export').click();
+  await until(()=>downloads.length || $('modal').open,'diagram export');
+  const zip=await Zip.loadAsync(await downloads[0].blob.arrayBuffer());
+  const xml=await zip.file('ppt/slides/slide2.xml').async('string');
+  assert.match(xml,/短窗口/);
+  assert.match(xml,/prst="rightArrow"/);
+});
+
+test('A legacy cover can switch to paper fields, undo and save attribution in the notes', async t => {
+  const { $, type, clickText, downloads } = await start(t);
+  const input = hint => $('inspector').querySelector('[placeholder="' + hint + '"]');
+  type(input('选填'), 'Full task and experiment details');
+  await sleep(230);
+  const convert = () => clickText($('inspector'),'改用论文封面');
+  convert();
+  assert.ok(input('首要单位的常用简称'));
+  $('undo').click();
+  assert.equal(input('选填').value,'Full task and experiment details');
+  convert();
+  type($('inspector').querySelector('input[data-prompt]'), 'TraceNet');
+  type(input('首要单位的常用简称'), 'MIT');
+  type(input('如 ICLR，未核实可留空'), 'ICLR');
+  type(input('如 2026'), '2026');
+  await until(() => $('stage').textContent.includes('ICLR 2026'), 'paper preview');
+  assert.ok(!$('stage').textContent.includes('Full task'));
+  $('save').click();
+  await until(() => downloads.length, 'paper project');
+  const zip = await Zip.loadAsync(await downloads.pop().blob.arrayBuffer());
+  const slide = JSON.parse(await zip.file('presentation.json').async('string')).slides[0];
+  assert.deepEqual(slide.paper, {name:'TraceNet',institution:'MIT',venue:'ICLR',year:'2026'});
+  assert.equal(slide.subtitle, undefined);
+  assert.match(slide.notes,/Full task and experiment details/);
+});
+
+test('Paper cover selector updates preview and preserves the new style in the project and PPTX', async t => {
+  const { $, type, choose, clickText, downloads } = await start(t);
+  clickText($('inspector'), '改用论文封面');
+  type($('inspector').querySelector('input[data-prompt]'), 'TraceNet');
+  type($('inspector').querySelector('[placeholder="首要单位的常用简称"]'), 'MIT');
+  await until(() => $('stage').textContent.includes('MIT'), 'paper identity');
+  const menu = () => [...$('inspector').querySelectorAll('select')]
+    .find(s => s.textContent.includes('经典 · 深色'));
+  const canvas = () => $('stage').querySelector('.slide').style.backgroundColor;
+  const shade = canvas();
+  assert.equal(menu().value, 'auto');
+  assert.equal($('stage').querySelector('strong').textContent, 'TraceNet');
+  choose(menu(), 'classic');
+  await until(() => canvas() !== shade, 'legacy palette');
+  assert.equal($('stage').querySelector('strong'), null);
+  choose(menu(), 'banner');
+  await until(() => canvas() === shade, 'light palette');
+  assert.equal($('stage').querySelector('.text').style.textAlign, 'left');
+  $('save').click();
+  await until(() => downloads.length, 'save layout');
+  const project = await Zip.loadAsync(await downloads.pop().blob.arrayBuffer());
+  const s = JSON.parse(await project.file('presentation.json').async('string')).slides[0];
+  assert.equal(s.coverStyle, 'banner');
+  $('export').click();
+  await until(() => downloads.length || $('modal').open, 'export paper cover');
+  assert.ok(downloads.length, $('modalcontent').textContent);
+  const deck = await Zip.loadAsync(await downloads.pop().blob.arrayBuffer());
+  const xml = await deck.file('ppt/slides/slide1.xml').async('string');
+  assert.match(xml, /<a:t>TraceNet<\/a:t>.*MIT/);
 });

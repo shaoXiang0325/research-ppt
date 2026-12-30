@@ -2,7 +2,7 @@
 // Candidate generation is deterministic and offline. Measure the same font
 // runs that are exported. No content generation, image substitution or trimming.
 const { W, box, finish } = require('./frame.cjs');
-const { contrast } = require('./style.cjs');
+const { contrast, coverPalette } = require('./style.cjs');
 
 const variants = [
   // Label, extra body size, line spacing, title delta, table, pad, ticks, axis gap
@@ -65,6 +65,7 @@ function signature(pages) {
         if (a.type === 'chart') return [a.kind, a.format, a.labels, a.series, a.highlight, a.showValues];
         if (a.type === 'table')
           return [a.values.map((r) => r.map(compact)), a.highlight, a.firstRow, a.lastRow, a.align];
+        if (a.type === 'shape') return [a.role, a.preset, a.color];
         return [a.type, a.role];
       }),
     ])
@@ -244,12 +245,12 @@ function opening(ctx, s, p, v) {
   const T = ctx.theme,
     centered = T.key === 'folio' || s.type === 'closing';
   if (centered && s.type !== 'section') {
-    if (s.type === 'cover' || (s.type === 'closing' && T.key === 'atlas')) {
+    if (s.type === 'closing' && T.key === 'atlas') {
       p.background = T.paper;
       headline.color = T.ink;
       if (sub) sub.color = T.accent;
       if (byline) byline.color = T.muted;
-    } else if (T.key === 'orbit') {
+    } else if (s.type === 'closing' && T.key === 'orbit') {
       headline.color = T.bright;
       if (sub) sub.color = T.onDark;
     }
@@ -258,11 +259,11 @@ function opening(ctx, s, p, v) {
     p.layout = s.type + '-center';
   } else if (s.type === 'cover' && byline && y >= byline.h + 102) {
     byline.y = Math.max(T.margin, y - byline.h - 55);
-    byline.color = T.bright;
+    byline.color = s.coverStyle === 'classic' ? T.bright : coverPalette(T).muted;
     headline.y += 14;
     if (sub) {
       sub.y += 23;
-      sub.color = T.onDark;
+      sub.color = headline.color;
     }
     p.layout = 'cover-author';
   }
@@ -270,7 +271,7 @@ function opening(ctx, s, p, v) {
 function adjust(ctx, s, pages, v) {
   if (v.id === 'original') return;
   for (const p of pages) {
-    if (!p.fullTitle && !s.image && ['cover', 'closing', 'section'].includes(s.type))
+    if (!s.paper && !p.fullTitle && !s.image && ['cover', 'closing', 'section'].includes(s.type))
       opening(ctx, s, p, v);
     if (s.type === 'figure') figures(ctx, s, p, v);
     if (s.type === 'comparison') comparisons(ctx, s, p, v);
@@ -488,7 +489,7 @@ function chooseLayout(ctx, s, layoutFn) {
   const candidates = [],
     valid = [];
   let reference, originalError;
-  const singlePass = s.type === 'pair' || (!!s.image && ['cover', 'closing'].includes(s.type));
+  const singlePass = !!s.paper || s.type === 'pair' || (!!s.image && ['cover', 'closing'].includes(s.type));
   for (const v of singlePass ? variants.slice(0, 1) : variants) {
     const c = styleContext(ctx, v);
     const entry = { id: v.id, label: ctx.zh ? v.zh : v.en, score: null };

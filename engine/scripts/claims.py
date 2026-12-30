@@ -131,7 +131,11 @@ def check_claims(cited,fields,index):
             extra.append(ref)
         else:
             errors.append('model, dataset or metric identifier absent from evidence: '+name)
-    missing=numbers(written)-numbers(source)
+    numeric = written
+    if '/' in normal(written):
+        from trials import match_trials
+        numeric = match_trials(cited, fields, normal, errors, review)
+    missing=numbers(numeric)-numbers(source)
     if missing:
         errors.append('numbers or percentages absent from cited passages: '+', '.join(sorted(missing)))
     conflicts,unresolved=check_bindings(cited,fields)
